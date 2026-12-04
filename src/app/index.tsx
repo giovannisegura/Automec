@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 
 import { Button, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { needsLegalAcceptance } from '@/lib/legal';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
 /** Puerta de entrada: decide a qué pantalla va cada persona. */
@@ -34,6 +35,7 @@ export default function Index() {
     );
   }
 
+  if (needsLegalAcceptance(profile)) return <Redirect href="/legal/accept" />;
   if (profile.role === 'provider') return <Redirect href="/provider" />;
   if (profile.role === 'driver') return <Redirect href="/driver" />;
 

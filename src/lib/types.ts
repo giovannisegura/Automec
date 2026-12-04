@@ -6,6 +6,10 @@ export type Profile = {
   role: UserRole;
   full_name: string;
   phone: string;
+  accepted_terms_version: string | null;
+  accepted_privacy_version: string | null;
+  provider_declaration_at: string | null;
+  marketing_opt_in: boolean;
 };
 
 export type Provider = {

@@ -231,7 +231,7 @@ export default function ProviderHome() {
           onPress={() => router.push('/provider/history')}
         />
       ) : null}
-      <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+      <Button label="Mi cuenta" variant="secondary" onPress={() => router.push('/account')} />
     </Screen>
   );
 }

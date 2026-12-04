@@ -22,7 +22,9 @@ type LoadedProfile = { id: string; profile: Profile | null; error: string | null
 async function fetchProfile(id: string): Promise<LoadedProfile> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, role, full_name, phone')
+    .select(
+      'id, role, full_name, phone, accepted_terms_version, accepted_privacy_version, provider_declaration_at, marketing_opt_in',
+    )
     .eq('id', id)
     .maybeSingle();
   if (error) {

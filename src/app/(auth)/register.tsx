@@ -2,7 +2,9 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ConsentList, missingConsent, NO_CONSENTS } from '@/components/consent';
 import { Button, ErrorText, Field, Screen, Subtitle, Title } from '@/components/ui';
+import { PRIVACY_VERSION, TERMS_VERSION } from '@/constants/legal';
 import { Colors, Spacing } from '@/constants/theme';
 import { authErrorMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -24,6 +26,7 @@ export default function Register() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState(false);
+  const [consents, setConsents] = useState(NO_CONSENTS);
 
   function validate(): string | null {
     if (fullName.trim().length < 3) return 'Escribe tu nombre completo.';
@@ -32,7 +35,7 @@ export default function Register() {
     if (!/^9\d{8}$/.test(phone)) return 'El celular debe tener 9 dígitos y empezar con 9.';
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return 'Escribe un correo válido.';
     if (password.length < 8) return 'La contraseña debe tener al menos 8 caracteres.';
-    return null;
+    return missingConsent(consents, role === 'provider');
   }
 
   async function submit() {
@@ -53,6 +56,11 @@ export default function Register() {
           full_name: fullName.trim(),
           phone: `+51${phone}`,
           business_name: role === 'provider' ? businessName.trim() : undefined,
+          // Constancia de lo aceptado: versión de cada documento.
+          terms_version: TERMS_VERSION,
+          privacy_version: PRIVACY_VERSION,
+          provider_declaration: role === 'provider' && consents.providerDeclaration,
+          marketing_opt_in: consents.marketing,
         },
       },
     });
@@ -138,6 +146,16 @@ export default function Register() {
         secureTextEntry
         autoComplete="new-password"
         placeholder="Mínimo 8 caracteres"
+      />
+
+      <ConsentList
+        value={consents}
+        onChange={(next) => {
+          setConsents(next);
+          setError(null);
+        }}
+        isProvider={role === 'provider'}
+        showMarketing
       />
 
       {error ? <ErrorText>{error}</ErrorText> : null}

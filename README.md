@@ -14,7 +14,9 @@ y el chofer elige.
 | 3b | Notificaciones y chat | Siguiente |
 | 4 | Calificaciones, historial y disponibilidad del proveedor | Hecho |
 | 4b | Panel de administración | Pendiente |
-| 5 | Pago dentro de la app (al inicio se paga en efectivo) | Pendiente |
+| 5 | Términos, privacidad, constancia de aceptación y eliminación de cuenta | Hecho |
+| 6 | Publicación en Android | Siguiente |
+| 7 | Pago dentro de la app (al inicio se paga en efectivo) | Pendiente |
 
 ## Tecnología
 
@@ -33,6 +35,7 @@ y el chofer elige.
    - `0001_init.sql`
    - `0002_solicitudes_y_ofertas.sql`
    - `0003_calificaciones_y_disponibilidad.sql`
+   - `0004_legal_y_eliminar_cuenta.sql`
 3. Mientras desarrollamos, desactiva la confirmación por correo:
    **Authentication → Sign In / Providers → Email → Confirm email** (apagado).
 
@@ -68,6 +71,13 @@ incógnito (proveedor) para tener las dos sesiones a la vez.
 2. Proveedor: abre la solicitud y envía su oferta (monto y minutos).
 3. Chofer: acepta la oferta. Recién entonces cada uno ve el teléfono del otro.
 4. Proveedor: avanza el servicio hasta **Trabajo terminado**.
+
+## Textos legales
+
+Los Términos y la Política de Privacidad están en [`src/constants/legal.ts`](src/constants/legal.ts).
+Son un borrador: antes de lanzar hay que completar los datos de `OPERATOR` (razón social, RUC,
+domicilio y correo) y hacerlos revisar por un abogado. Al cambiar un texto hay que cambiar su
+versión; la app vuelve a pedir la aceptación a todos.
 
 ## Aprobar a un proveedor
 

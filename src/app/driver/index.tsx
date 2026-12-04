@@ -13,7 +13,7 @@ import type { RequestStatus } from '@/lib/types';
 type ActiveRequest = { id: string; status: RequestStatus; service_type_id: string };
 
 export default function DriverHome() {
-  const { profile, session, signOut } = useAuth();
+  const { profile, session } = useAuth();
   const userId = session?.user.id ?? '';
   const { services, failed, retry } = useServiceTypes();
 
@@ -91,7 +91,7 @@ export default function DriverHome() {
         variant="secondary"
         onPress={() => router.push('/driver/history')}
       />
-      <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+      <Button label="Mi cuenta" variant="secondary" onPress={() => router.push('/account')} />
     </Screen>
   );
 }
