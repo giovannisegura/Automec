@@ -13,6 +13,7 @@ import {
   Subtitle,
   Title,
 } from '@/components/ui';
+import { MapView } from '@/components/map-view';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { getCurrentCoords } from '@/lib/location';
@@ -32,6 +33,8 @@ export default function NewRequest() {
 
   const [location, setLocation] = useState<LocationState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  // Posición con la que se dibuja el pin; después la persona puede arrastrarlo.
+  const [pin, setPin] = useState<Coords | null>(null);
   const [address, setAddress] = useState('');
   const [vehicle, setVehicle] = useState('');
   const [description, setDescription] = useState('');
@@ -42,7 +45,9 @@ export default function NewRequest() {
     let cancelled = false;
     getCurrentCoords()
       .then((coords) => {
-        if (!cancelled) setLocation({ kind: 'ready', coords });
+        if (cancelled) return;
+        setPin(coords);
+        setLocation({ kind: 'ready', coords });
       })
       .catch((reason: Error) => {
         if (!cancelled) setLocation({ kind: 'error', message: reason.message });
@@ -108,9 +113,16 @@ export default function NewRequest() {
       <Card>
         {location.kind === 'loading' ? (
           <Text style={styles.locationText}>Obteniendo tu ubicación…</Text>
-        ) : location.kind === 'ready' ? (
-          <Text style={[styles.locationText, styles.locationOk]}>✓ Ubicación obtenida</Text>
-        ) : (
+        ) : location.kind === 'ready' && pin ? (
+          <>
+            <Text style={[styles.locationText, styles.locationOk]}>✓ Ubicación obtenida</Text>
+            <MapView
+              markers={[{ id: 'me', emoji: '📍', label: 'Tu ubicación', draggable: true, ...pin }]}
+              onMove={(coords) => setLocation({ kind: 'ready', coords })}
+            />
+            <Text style={styles.hint}>Si el pin no está donde estás, arrástralo al lugar correcto.</Text>
+          </>
+        ) : location.kind === 'error' ? (
           <>
             <ErrorText>{location.message}</ErrorText>
             <Button
@@ -122,7 +134,7 @@ export default function NewRequest() {
               }}
             />
           </>
-        )}
+        ) : null}
       </Card>
 
       <Field
@@ -160,4 +172,5 @@ export default function NewRequest() {
 const styles = StyleSheet.create({
   locationText: { fontSize: 15, color: Colors.text },
   locationOk: { color: Colors.success, fontWeight: '600' },
+  hint: { fontSize: 13, color: Colors.textSecondary },
 });

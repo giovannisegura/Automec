@@ -13,12 +13,22 @@ import {
   Screen,
   Title,
 } from '@/components/ui';
+import { MapView } from '@/components/map-view';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { formatSoles, mapsUrl, minutesAgo, PROVIDER_STATUS } from '@/lib/format';
+import {
+  directionsUrl,
+  distanceKm,
+  formatDistance,
+  formatSoles,
+  minutesAgo,
+  PROVIDER_STATUS,
+} from '@/lib/format';
+import type { MapMarker } from '@/lib/map-html';
 import { unwrap, usePolling } from '@/lib/polling';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
+import { useProviderLocation } from '@/lib/tracking';
 import type { Offer, RequestStatus, ServiceRequest } from '@/lib/types';
 
 type Contact = { full_name: string; phone: string };
@@ -67,6 +77,15 @@ export default function ProviderRequest() {
     return { request, myOffer, driver };
   });
 
+  // Mi ubicación se comparte con el chofer solo si eligió mi oferta y aún no llego.
+  const chosen = data?.myOffer?.status === 'accepted';
+  const status = data?.request?.status;
+  const myCoords = useProviderLocation({
+    userId,
+    watch: status !== undefined && status !== 'completed' && status !== 'cancelled',
+    share: chosen && (status === 'accepted' || status === 'en_route'),
+  });
+
   if (!data) {
     if (!failed) return <LoadingScreen />;
     return (
@@ -92,6 +111,11 @@ export default function ProviderRequest() {
   const service = services?.find((item) => item.id === request.service_type_id);
   const mine = myOffer?.status === 'accepted';
   const nextStep = mine ? NEXT_STEP[request.status] : undefined;
+  const finished = request.status === 'completed' || request.status === 'cancelled';
+  const markers: MapMarker[] = [
+    { id: 'driver', emoji: '📍', label: 'Chofer', lat: request.lat, lng: request.lng },
+  ];
+  if (myCoords) markers.push({ id: 'me', emoji: '🚚', label: 'Tú', ...myCoords });
 
   async function sendOffer() {
     const value = Number(amount.replace(',', '.'));
@@ -163,16 +187,24 @@ export default function ProviderRequest() {
 
       {failed ? <ErrorText>Sin conexión. Mostrando la última información.</ErrorText> : null}
 
+      {!finished ? <MapView markers={markers} /> : null}
+
       <Card>
+        <Detail
+          label="Distancia"
+          value={myCoords && !finished ? formatDistance(distanceKm(myCoords, request)) : ''}
+        />
         <Detail label="Referencia" value={request.address} />
         <Detail label="Vehículo" value={request.vehicle} />
         <Detail label="Qué pasó" value={request.description} />
         <Detail label="Solicitado" value={minutesAgo(request.created_at)} />
-        <Button
-          label="Ver ubicación en el mapa"
-          variant="secondary"
-          onPress={() => void Linking.openURL(mapsUrl(request))}
-        />
+        {!finished ? (
+          <Button
+            label="Cómo llegar (Google Maps)"
+            variant="secondary"
+            onPress={() => void Linking.openURL(directionsUrl(request))}
+          />
+        ) : null}
       </Card>
 
       {mine && driver ? (

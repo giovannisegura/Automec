@@ -13,14 +13,17 @@ import {
   Subtitle,
   Title,
 } from '@/components/ui';
+import { MapView } from '@/components/map-view';
 import { Colors, Spacing } from '@/constants/theme';
-import { DRIVER_STATUS, formatSoles } from '@/lib/format';
+import { distanceKm, DRIVER_STATUS, formatDistance, formatSoles } from '@/lib/format';
+import type { MapMarker } from '@/lib/map-html';
 import { unwrap, usePolling } from '@/lib/polling';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
-import type { Offer, ServiceRequest } from '@/lib/types';
+import type { Coords, Offer, ServiceRequest } from '@/lib/types';
 
 type Contact = { full_name: string; phone: string };
+type ProviderRow = { id: string; business_name: string; lat: number | null; lng: number | null };
 
 export default function DriverRequest() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -38,17 +41,23 @@ export default function DriverRequest() {
     ) as Offer[];
 
     const names = new Map<string, string>();
+    const positions = new Map<string, Coords>();
     if (offers.length > 0) {
       const providers = unwrap(
         await supabase
           .from('providers')
-          .select('id, business_name')
+          .select('id, business_name, lat, lng')
           .in(
             'id',
             offers.map((offer) => offer.provider_id),
           ),
-      ) as { id: string; business_name: string }[];
-      for (const provider of providers) names.set(provider.id, provider.business_name);
+      ) as ProviderRow[];
+      for (const provider of providers) {
+        names.set(provider.id, provider.business_name);
+        if (provider.lat !== null && provider.lng !== null) {
+          positions.set(provider.id, { lat: provider.lat, lng: provider.lng });
+        }
+      }
     }
 
     // El teléfono del proveedor solo está disponible cuando ya se aceptó su oferta.
@@ -62,7 +71,10 @@ export default function DriverRequest() {
         .maybeSingle();
       contact = (result.data as Contact | null) ?? null;
     }
-    return { request, offers, names, accepted, contact };
+    // La posición del proveedor solo se muestra mientras viene en camino o trabaja.
+    const tracking = ['accepted', 'en_route', 'in_progress'].includes(request.status);
+    const providerCoords = (accepted && tracking && positions.get(accepted.provider_id)) || null;
+    return { request, offers, names, accepted, contact, providerCoords };
   });
 
   if (!data) {
@@ -76,10 +88,15 @@ export default function DriverRequest() {
     );
   }
 
-  const { request, offers, names, accepted, contact } = data;
+  const { request, offers, names, accepted, contact, providerCoords } = data;
   const service = services?.find((item) => item.id === request.service_type_id);
   const pending = offers.filter((offer) => offer.status === 'pending');
   const canCancel = ['open', 'accepted', 'en_route'].includes(request.status);
+  const finished = request.status === 'completed' || request.status === 'cancelled';
+  const markers: MapMarker[] = [
+    { id: 'me', emoji: '📍', label: 'Tu ubicación', lat: request.lat, lng: request.lng },
+  ];
+  if (providerCoords) markers.push({ id: 'provider', emoji: '🚚', label: 'Tu auxilio', ...providerCoords });
 
   async function accept(offerId: string) {
     setBusy(offerId);
@@ -114,12 +131,19 @@ export default function DriverRequest() {
               : 'Compara y elige la oferta que prefieras.'}
           </Text>
         ) : null}
+        {providerCoords && request.status !== 'in_progress' ? (
+          <Text style={styles.statusDetail}>
+            Tu auxilio está {formatDistance(distanceKm(providerCoords, request))}.
+          </Text>
+        ) : null}
         {request.status === 'completed' && accepted ? (
           <Text style={styles.statusDetail}>
             Paga {formatSoles(accepted.amount)} en efectivo al proveedor.
           </Text>
         ) : null}
       </Card>
+
+      {!finished ? <MapView markers={markers} /> : null}
 
       {error ? <ErrorText>{error}</ErrorText> : null}
       {failed ? <ErrorText>Sin conexión. Mostrando la última información.</ErrorText> : null}

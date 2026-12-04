@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
@@ -13,11 +12,11 @@ import {
   minutesAgo,
   PROVIDER_STATUS,
 } from '@/lib/format';
-import { getCurrentCoords } from '@/lib/location';
 import { unwrap, usePolling } from '@/lib/polling';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
-import type { Coords, Offer, Provider, ServiceRequest, VerificationStatus } from '@/lib/types';
+import { useProviderLocation } from '@/lib/tracking';
+import type { Offer, Provider, ServiceRequest, VerificationStatus } from '@/lib/types';
 
 const VERIFICATION: Record<VerificationStatus, { label: string; detail: string; color: string }> = {
   pending: {
@@ -41,21 +40,6 @@ export default function ProviderHome() {
   const { session, signOut } = useAuth();
   const userId = session?.user.id ?? '';
   const { services } = useServiceTypes();
-  const [myCoords, setMyCoords] = useState<Coords | null>(null);
-
-  // La ubicación solo sirve para mostrar la distancia; si no hay permiso, se omite.
-  useEffect(() => {
-    let cancelled = false;
-    getCurrentCoords()
-      .then((coords) => {
-        if (!cancelled) setMyCoords(coords);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const { data, failed, refresh } = usePolling(async () => {
     const provider = unwrap(
       await supabase
@@ -81,6 +65,20 @@ export default function ProviderHome() {
       await supabase.from('offers').select('*').eq('provider_id', userId),
     ) as Offer[];
     return { provider, serviceCount: offered.length, requests, offers };
+  });
+
+  // Con la app abierta se sigue mi ubicación para mostrar distancias; solo se
+  // comparte con un chofer cuando eligió mi oferta y voy en camino.
+  const onTheWay =
+    data?.requests.some(
+      (request) =>
+        (request.status === 'accepted' || request.status === 'en_route') &&
+        data.offers.some((offer) => offer.id === request.accepted_offer_id),
+    ) ?? false;
+  const myCoords = useProviderLocation({
+    userId,
+    watch: data?.provider.verification_status === 'approved',
+    share: onTheWay,
   });
 
   if (!data) {

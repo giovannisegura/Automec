@@ -10,7 +10,8 @@ y el chofer elige.
 | --- | --- | --- |
 | 1 | Proyecto, modelo de datos, registro e inicio de sesión con roles | Hecho |
 | 2 | Crear solicitud, recibir ofertas, aceptar, estados del servicio | Hecho |
-| 3 | Mapa en tiempo real, notificaciones, chat | Siguiente |
+| 3 | Mapa con seguimiento del proveedor | Hecho |
+| 3b | Notificaciones y chat | Siguiente |
 | 4 | Calificaciones, historial, panel de administración | Pendiente |
 | 5 | Pago dentro de la app (al inicio se paga en efectivo) | Pendiente |
 
@@ -18,6 +19,8 @@ y el chofer elige.
 
 - **App:** React Native con Expo y TypeScript (una sola app para chofer y proveedor).
 - **Servidor y base de datos:** Supabase.
+- **Mapas:** Leaflet con OpenStreetMap (gratis, sin clave). Para muchos usuarios habrá que
+  contratar un proveedor de mapas; OpenStreetMap no permite uso intensivo de su servidor.
 
 ## Puesta en marcha
 

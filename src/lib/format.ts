@@ -40,8 +40,9 @@ export function formatDistance(km: number) {
   return km < 1 ? `a ${Math.round(km * 1000)} m` : `a ${km.toFixed(1)} km`;
 }
 
-export function mapsUrl({ lat, lng }: Coords) {
-  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+/** Enlace que abre la ruta hasta ese punto en Google Maps. */
+export function directionsUrl({ lat, lng }: Coords) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 }
 
 export function minutesAgo(iso: string) {
