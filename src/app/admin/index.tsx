@@ -1,0 +1,185 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import { Linking, StyleSheet, Text, View } from "react-native";
+
+import { ratingSummary } from "@/components/rating";
+import {
+  Button,
+  Card,
+  Detail,
+  ErrorText,
+  LoadingScreen,
+  Screen,
+  Subtitle,
+  Title,
+} from "@/components/ui";
+import { Colors, Spacing } from "@/constants/theme";
+import { unwrap, usePolling } from "@/lib/polling";
+import { supabase } from "@/lib/supabase";
+import type { VerificationStatus } from "@/lib/types";
+
+type AdminProvider = {
+  id: string;
+  business_name: string;
+  verification_status: VerificationStatus;
+  created_at: string;
+  full_name: string;
+  phone: string;
+  email: string;
+  services: string[];
+  rating_avg: number | null;
+  rating_count: number;
+};
+
+const SECTIONS: { status: VerificationStatus; title: string; empty: string }[] =
+  [
+    {
+      status: "pending",
+      title: "Por revisar",
+      empty: "No hay cuentas esperando revisión.",
+    },
+    {
+      status: "approved",
+      title: "Aprobados",
+      empty: "Aún no hay proveedores aprobados.",
+    },
+    { status: "rejected", title: "Rechazados", empty: "" },
+  ];
+
+export default function AdminHome() {
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const { data, failed, refresh } = usePolling(
+    async () =>
+      unwrap(await supabase.rpc("admin_list_providers")) as AdminProvider[],
+    15000,
+  );
+
+  if (!data) {
+    if (!failed) return <LoadingScreen />;
+    return (
+      <Screen>
+        <Title>Administración</Title>
+        <ErrorText>
+          No pudimos cargar los proveedores. Revisa tu conexión.
+        </ErrorText>
+        <Button label="Reintentar" onPress={refresh} />
+      </Screen>
+    );
+  }
+
+  const setStatus = (provider: AdminProvider, status: VerificationStatus) => {
+    setBusy(provider.id + status);
+    setError("");
+    supabase
+      .rpc("admin_set_provider_status", {
+        provider: provider.id,
+        new_status: status,
+      })
+      .then(({ error: failure }) => {
+        setBusy("");
+        if (failure)
+          setError("No se pudo guardar el cambio. Inténtalo de nuevo.");
+        refresh();
+      });
+  };
+
+  return (
+    <Screen>
+      <Title>Administración</Title>
+      <Subtitle>
+        Revisa a cada proveedor antes de aprobarlo: llámalo y confirma sus
+        datos. Solo los aprobados reciben solicitudes.
+      </Subtitle>
+      {error ? <ErrorText>{error}</ErrorText> : null}
+
+      {SECTIONS.map((section) => {
+        const list = data.filter(
+          (provider) => provider.verification_status === section.status,
+        );
+        if (list.length === 0 && !section.empty) return null;
+        return (
+          <View key={section.status} style={styles.section}>
+            <Text style={styles.heading}>
+              {section.title} ({list.length})
+            </Text>
+            {list.length === 0 ? <Subtitle>{section.empty}</Subtitle> : null}
+            {list.map((provider) => (
+              <Card key={provider.id} highlight={section.status === "pending"}>
+                <Text style={styles.name}>
+                  {provider.business_name || "Sin nombre de negocio"}
+                </Text>
+                <Detail label="Responsable" value={provider.full_name} />
+                <Detail label="Celular" value={provider.phone} />
+                <Detail label="Correo" value={provider.email} />
+                <Detail
+                  label="Servicios"
+                  value={
+                    provider.services.join(", ") || "Aún no eligió servicios"
+                  }
+                />
+                <Detail
+                  label="Registrado"
+                  value={new Date(provider.created_at).toLocaleDateString(
+                    "es-PE",
+                  )}
+                />
+                {provider.rating_count > 0 ? (
+                  <Detail
+                    label="Calificación"
+                    value={ratingSummary(
+                      provider.rating_avg,
+                      provider.rating_count,
+                    )}
+                  />
+                ) : null}
+                {provider.phone ? (
+                  <Button
+                    label="Llamar"
+                    variant="secondary"
+                    onPress={() =>
+                      void Linking.openURL(`tel:${provider.phone}`)
+                    }
+                  />
+                ) : null}
+                {section.status !== "approved" ? (
+                  <Button
+                    label="Aprobar"
+                    loading={busy === provider.id + "approved"}
+                    disabled={busy !== ""}
+                    onPress={() => setStatus(provider, "approved")}
+                  />
+                ) : null}
+                {section.status !== "rejected" ? (
+                  <Button
+                    label={
+                      section.status === "approved"
+                        ? "Quitar aprobación"
+                        : "Rechazar"
+                    }
+                    variant="secondary"
+                    loading={busy === provider.id + "rejected"}
+                    disabled={busy !== ""}
+                    onPress={() => setStatus(provider, "rejected")}
+                  />
+                ) : null}
+              </Card>
+            ))}
+          </View>
+        );
+      })}
+
+      <Button
+        label="Mi cuenta"
+        variant="secondary"
+        onPress={() => router.push("/account")}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: Spacing.sm },
+  heading: { fontSize: 18, fontWeight: "700", color: Colors.text },
+  name: { fontSize: 17, fontWeight: "700", color: Colors.text },
+});

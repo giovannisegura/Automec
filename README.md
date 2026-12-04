@@ -36,6 +36,7 @@ y el chofer elige.
    - `0002_solicitudes_y_ofertas.sql`
    - `0003_calificaciones_y_disponibilidad.sql`
    - `0004_legal_y_eliminar_cuenta.sql`
+   - `0005_panel_de_administracion.sql`
 3. Mientras desarrollamos, desactiva la confirmación por correo:
    **Authentication → Sign In / Providers → Email → Confirm email** (apagado).
 

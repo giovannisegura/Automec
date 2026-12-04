@@ -1,8 +1,8 @@
-import { Link, Redirect } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Link, Redirect } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, Text } from "react-native";
 
-import { CheckRow } from '@/components/consent';
+import { CheckRow } from "@/components/consent";
 import {
   BackLink,
   Button,
@@ -12,11 +12,11 @@ import {
   LoadingScreen,
   Screen,
   Title,
-} from '@/components/ui';
-import { OPERATOR } from '@/constants/legal';
-import { Colors } from '@/constants/theme';
-import { useAuth } from '@/lib/auth';
-import { supabase } from '@/lib/supabase';
+} from "@/components/ui";
+import { OPERATOR } from "@/constants/legal";
+import { Colors } from "@/constants/theme";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 
 export default function Account() {
   const { loading, session, profile, reloadProfile, signOut } = useAuth();
@@ -28,26 +28,26 @@ export default function Account() {
   if (!session || !profile) return <Redirect href="/" />;
 
   async function setMarketing(value: boolean) {
-    await supabase.rpc('set_marketing_opt_in', { value });
+    await supabase.rpc("set_marketing_opt_in", { value });
     await reloadProfile();
   }
 
   async function deleteAccount() {
     setBusy(true);
     setError(null);
-    const { error: rpcError } = await supabase.rpc('delete_my_account');
+    const { error: rpcError } = await supabase.rpc("delete_my_account");
     if (rpcError) {
       setBusy(false);
       setConfirming(false);
       setError(
-        rpcError.message.includes('SERVICIO_EN_CURSO')
-          ? 'Tienes un servicio en curso. Termínalo o cancélalo antes de eliminar tu cuenta.'
-          : 'No se pudo eliminar la cuenta. Revisa tu conexión e inténtalo de nuevo.',
+        rpcError.message.includes("SERVICIO_EN_CURSO")
+          ? "Tienes un servicio en curso. Termínalo o cancélalo antes de eliminar tu cuenta."
+          : "No se pudo eliminar la cuenta. Revisa tu conexión e inténtalo de nuevo.",
       );
       return;
     }
     // La cuenta ya no existe en el servidor: solo queda cerrar la sesión de este dispositivo.
-    await supabase.auth.signOut({ scope: 'local' });
+    await supabase.auth.signOut({ scope: "local" });
   }
 
   return (
@@ -57,16 +57,26 @@ export default function Account() {
 
       <Card>
         <Detail label="Nombre" value={profile.full_name} />
-        <Detail label="Correo" value={session.user.email ?? ''} />
+        <Detail label="Correo" value={session.user.email ?? ""} />
         <Detail label="Celular" value={profile.phone} />
-        <Detail label="Tipo de cuenta" value={profile.role === 'provider' ? 'Proveedor' : 'Chofer'} />
+        <Detail
+          label="Tipo de cuenta"
+          value={
+            profile.role === "provider"
+              ? "Proveedor"
+              : profile.role === "admin"
+                ? "Administrador"
+                : "Chofer"
+          }
+        />
       </Card>
 
       <Card>
         <CheckRow
           label="Recibir novedades y promociones"
           checked={profile.marketing_opt_in}
-          onChange={(value) => void setMarketing(value)}>
+          onChange={(value) => void setMarketing(value)}
+        >
           Quiero recibir novedades y promociones de Automec.
         </CheckRow>
       </Card>
@@ -82,30 +92,50 @@ export default function Account() {
 
       {error ? <ErrorText>{error}</ErrorText> : null}
 
-      <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+      <Button
+        label="Cerrar sesión"
+        variant="secondary"
+        onPress={() => void signOut()}
+      />
 
       {confirming ? (
         <Card>
           <Text style={styles.warning}>
-            Se borrarán tu acceso y tus datos personales. Esta acción no se puede deshacer.
+            Se borrarán tu acceso y tus datos personales. Esta acción no se
+            puede deshacer.
           </Text>
           <Button
             label="Sí, eliminar mi cuenta"
             onPress={() => void deleteAccount()}
             loading={busy}
           />
-          <Button label="No, conservarla" variant="secondary" onPress={() => setConfirming(false)} />
+          <Button
+            label="No, conservarla"
+            variant="secondary"
+            onPress={() => setConfirming(false)}
+          />
         </Card>
       ) : (
-        <Button label="Eliminar mi cuenta" variant="secondary" onPress={() => setConfirming(true)} />
+        <Button
+          label="Eliminar mi cuenta"
+          variant="secondary"
+          onPress={() => setConfirming(true)}
+        />
       )}
-      <Text style={styles.credit}>Automec es una aplicación de {OPERATOR.brand}</Text>
+      <Text style={styles.credit}>
+        Automec es una aplicación de {OPERATOR.brand}
+      </Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  link: { fontSize: 16, fontWeight: '600', color: Colors.primary, paddingVertical: 6 },
-  credit: { fontSize: 13, color: Colors.textSecondary, textAlign: 'center' },
+  link: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: Colors.primary,
+    paddingVertical: 6,
+  },
+  credit: { fontSize: 13, color: Colors.textSecondary, textAlign: "center" },
   warning: { fontSize: 15, lineHeight: 21, color: Colors.text },
 });
