@@ -2,7 +2,7 @@
  * Textos legales de Automec.
  *
  * IMPORTANTE: son un borrador de trabajo. Un abogado debe revisarlos antes del
- * lanzamiento, y hay que completar los datos de OPERATOR.
+ * lanzamiento.
  *
  * Al cambiar un texto, cambia también su versión: la app volverá a pedir la
  * aceptación a todas las personas la próxima vez que entren.
@@ -10,15 +10,15 @@
 export const TERMS_VERSION = '2026-12-04';
 export const PRIVACY_VERSION = '2026-12-04';
 
-/** Datos de quien opera Automec. Hay que completarlos antes de lanzar. */
+/** Datos de quien opera Automec, según su ficha RUC. */
 export const OPERATOR = {
   /** Nombre comercial, para mostrar en la app. */
   brand: 'Grupo Dragodara',
-  // Razón social y RUC tomados de un directorio público: confirmar con la ficha RUC de SUNAT.
   legalName: 'Grupo Dragodara S.A.C.S.',
   ruc: '20614058502',
-  address: '[DOMICILIO EN PERÚ — POR COMPLETAR]',
-  email: '[CORREO DE CONTACTO — POR COMPLETAR]',
+  address:
+    'Jr. Los Álamos Mz. D Lote 6, A.H. Luis Felipe de las Casas, Ventanilla, Provincia Constitucional del Callao, Perú',
+  email: 'contacto@grupodragodara.com',
 };
 
 export type LegalSection = { title: string; paragraphs: string[] };

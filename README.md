@@ -75,8 +75,7 @@ incógnito (proveedor) para tener las dos sesiones a la vez.
 ## Textos legales
 
 Los Términos y la Política de Privacidad están en [`src/constants/legal.ts`](src/constants/legal.ts).
-Son un borrador: antes de lanzar hay que confirmar la razón social y el RUC de `OPERATOR`
-con la ficha RUC, completar el domicilio y el correo, y hacerlos revisar por un abogado. Al cambiar un texto hay que cambiar su
+Son un borrador: antes de lanzar hay que hacerlos revisar por un abogado. Al cambiar un texto hay que cambiar su
 versión; la app vuelve a pedir la aceptación a todos.
 
 ## Aprobar a un proveedor
