@@ -1,0 +1,80 @@
+# Automec
+
+App de auxilio vial para Perú: un chofer con una avería pide grúa, mecánico, cerrajero,
+batería, llanta o combustible; los proveedores cercanos ofertan monto y tiempo de llegada,
+y el chofer elige.
+
+## Estado
+
+| Fase | Contenido | Estado |
+| --- | --- | --- |
+| 1 | Proyecto, modelo de datos, registro e inicio de sesión con roles | Hecho |
+| 2 | Crear solicitud, recibir ofertas, aceptar, estados del servicio | Siguiente |
+| 3 | Mapa en tiempo real, notificaciones, chat | Pendiente |
+| 4 | Calificaciones, historial, panel de administración | Pendiente |
+| 5 | Pago dentro de la app (al inicio se paga en efectivo) | Pendiente |
+
+## Tecnología
+
+- **App:** React Native con Expo y TypeScript (una sola app para chofer y proveedor).
+- **Servidor y base de datos:** Supabase.
+
+## Puesta en marcha
+
+### 1. Crear el proyecto en Supabase (una sola vez)
+
+1. Crea una cuenta gratuita en [supabase.com](https://supabase.com) y un proyecto nuevo.
+2. Abre **SQL Editor**, pega todo el contenido de
+   [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) y pulsa **Run**.
+3. Mientras desarrollamos, desactiva la confirmación por correo:
+   **Authentication → Sign In / Providers → Email → Confirm email** (apagado).
+
+### 2. Conectar la app
+
+1. Copia el archivo `.env.example` con el nombre `.env`.
+2. En Supabase, pulsa **Connect** (o **Project Settings → API Keys**) y copia en `.env`
+   la URL del proyecto y la clave pública (*publishable* o *anon*).
+   Nunca pongas aquí la clave *secret* o *service_role*.
+
+### 3. Ejecutar
+
+Necesitas [Node.js](https://nodejs.org) (versión LTS) instalado en tu computadora.
+
+```bash
+npm install
+```
+
+```bash
+npx expo start
+```
+
+Instala **Expo Go** en tu celular y escanea el código QR que aparece en la terminal.
+Para verla en el navegador, pulsa `w` en esa misma terminal.
+
+## Aprobar a un proveedor
+
+Los proveedores se registran con estado "En revisión". Hasta que exista el panel de
+administración, se aprueban a mano: en Supabase, **Table Editor → providers**, cambia
+`verification_status` a `approved`.
+
+## Estructura
+
+```
+src/app/            Pantallas (cada archivo es una pantalla)
+  (auth)/           Inicio de sesión y registro
+  driver/           Pantallas del chofer
+  provider/         Pantallas del proveedor
+src/components/     Piezas visuales reutilizables
+src/lib/            Conexión a Supabase, sesión y tipos
+supabase/migrations Tablas y reglas de seguridad de la base de datos
+```
+
+## Comprobaciones
+
+```bash
+npx tsc --noEmit
+```
+
+```bash
+npx eslint .
+```
