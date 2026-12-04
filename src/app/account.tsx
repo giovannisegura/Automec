@@ -13,6 +13,7 @@ import {
   Screen,
   Title,
 } from '@/components/ui';
+import { OPERATOR } from '@/constants/legal';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -98,11 +99,13 @@ export default function Account() {
       ) : (
         <Button label="Eliminar mi cuenta" variant="secondary" onPress={() => setConfirming(true)} />
       )}
+      <Text style={styles.credit}>Automec es una aplicación de {OPERATOR.brand}</Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   link: { fontSize: 16, fontWeight: '600', color: Colors.primary, paddingVertical: 6 },
+  credit: { fontSize: 13, color: Colors.textSecondary, textAlign: 'center' },
   warning: { fontSize: 15, lineHeight: 21, color: Colors.text },
 });

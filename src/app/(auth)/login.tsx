@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { Button, ErrorText, Field, Screen, Subtitle, Title } from '@/components/ui';
+import { OPERATOR } from '@/constants/legal';
 import { Colors } from '@/constants/theme';
 import { authErrorMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -60,11 +61,14 @@ export default function Login() {
       <Link href="/register" style={styles.link}>
         ¿No tienes cuenta? Regístrate
       </Link>
+
+      <Text style={styles.credit}>Una aplicación de {OPERATOR.brand}</Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   brand: { fontSize: 18, fontWeight: '800', color: Colors.primary, letterSpacing: 0.5 },
+  credit: { fontSize: 13, color: Colors.textSecondary, textAlign: 'center' },
   link: { fontSize: 16, fontWeight: '600', color: Colors.primary, textAlign: 'center', padding: 8 },
 });

@@ -8,11 +8,19 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://debzotaufxnqvyoyfyop.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_nHT_N-NRIQZmvZkHnkdHpw_NkLrXw7s"
       }
     },
     "production": {
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://debzotaufxnqvyoyfyop.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_nHT_N-NRIQZmvZkHnkdHpw_NkLrXw7s"
       }
     }
   }

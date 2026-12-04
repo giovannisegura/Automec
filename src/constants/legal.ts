@@ -12,8 +12,11 @@ export const PRIVACY_VERSION = '2026-12-04';
 
 /** Datos de quien opera Automec. Hay que completarlos antes de lanzar. */
 export const OPERATOR = {
-  legalName: '[RAZÓN SOCIAL O NOMBRE DEL TITULAR — POR COMPLETAR]',
-  ruc: '[RUC — POR COMPLETAR]',
+  /** Nombre comercial, para mostrar en la app. */
+  brand: 'Grupo Dragodara',
+  // Razón social y RUC tomados de un directorio público: confirmar con la ficha RUC de SUNAT.
+  legalName: 'Grupo Dragodara S.A.C.S.',
+  ruc: '20614058502',
   address: '[DOMICILIO EN PERÚ — POR COMPLETAR]',
   email: '[CORREO DE CONTACTO — POR COMPLETAR]',
 };
