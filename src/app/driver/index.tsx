@@ -86,6 +86,11 @@ export default function DriverHome() {
         </View>
       ) : null}
 
+      <Button
+        label="Historial de servicios"
+        variant="secondary"
+        onPress={() => router.push('/driver/history')}
+      />
       <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
     </Screen>
   );

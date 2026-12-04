@@ -14,6 +14,7 @@ import {
   Title,
 } from '@/components/ui';
 import { MapView } from '@/components/map-view';
+import { RatingCard } from '@/components/rating';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import {
@@ -32,7 +33,12 @@ import { useProviderLocation } from '@/lib/tracking';
 import type { Offer, RequestStatus, ServiceRequest } from '@/lib/types';
 
 type Contact = { full_name: string; phone: string };
-type Loaded = { request: ServiceRequest | null; myOffer: Offer | null; driver: Contact | null };
+type Loaded = {
+  request: ServiceRequest | null;
+  myOffer: Offer | null;
+  driver: Contact | null;
+  myStars: number | null;
+};
 
 /** Siguiente paso que puede dar el proveedor elegido en cada estado. */
 const NEXT_STEP: Partial<Record<RequestStatus, { status: RequestStatus; label: string }>> = {
@@ -57,7 +63,7 @@ export default function ProviderRequest() {
     const result = await supabase.from('service_requests').select('*').eq('id', id).maybeSingle();
     if (result.error) throw result.error;
     const request = result.data as ServiceRequest | null;
-    if (!request) return { request: null, myOffer: null, driver: null };
+    if (!request) return { request: null, myOffer: null, driver: null, myStars: null };
 
     const offers = unwrap(
       await supabase.from('offers').select('*').eq('request_id', id).eq('provider_id', userId),
@@ -74,7 +80,18 @@ export default function ProviderRequest() {
         .maybeSingle();
       driver = (profile.data as Contact | null) ?? null;
     }
-    return { request, myOffer, driver };
+
+    let myStars: number | null = null;
+    if (myOffer?.status === 'accepted' && request.status === 'completed') {
+      const rating = await supabase
+        .from('ratings')
+        .select('stars')
+        .eq('request_id', id)
+        .eq('rater_id', userId)
+        .maybeSingle();
+      myStars = (rating.data as { stars: number } | null)?.stars ?? null;
+    }
+    return { request, myOffer, driver, myStars };
   });
 
   // Mi ubicación se comparte con el chofer solo si eligió mi oferta y aún no llego.
@@ -97,7 +114,7 @@ export default function ProviderRequest() {
     );
   }
 
-  const { request, myOffer, driver } = data;
+  const { request, myOffer, driver, myStars } = data;
   if (!request) {
     return (
       <Screen>
@@ -130,6 +147,13 @@ export default function ProviderRequest() {
     }
     setBusy(true);
     setError(null);
+    // Se guarda mi posición para que el chofer vea a qué distancia estoy al comparar ofertas.
+    if (myCoords) {
+      await supabase
+        .from('providers')
+        .update({ lat: myCoords.lat, lng: myCoords.lng, location_updated_at: new Date().toISOString() })
+        .eq('id', userId);
+    }
     const { error: insertError } = await supabase.from('offers').insert({
       request_id: id,
       provider_id: userId,
@@ -186,6 +210,15 @@ export default function ProviderRequest() {
       ) : null}
 
       {failed ? <ErrorText>Sin conexión. Mostrando la última información.</ErrorText> : null}
+
+      {mine && request.status === 'completed' ? (
+        <RatingCard
+          requestId={request.id}
+          who={driver?.full_name.split(' ')[0] || 'el chofer'}
+          given={myStars}
+          onDone={refresh}
+        />
+      ) : null}
 
       {!finished ? <MapView markers={markers} /> : null}
 

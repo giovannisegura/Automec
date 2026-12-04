@@ -13,6 +13,8 @@ export type Provider = {
   business_name: string;
   verification_status: VerificationStatus;
   is_available: boolean;
+  rating_avg: number | null;
+  rating_count: number;
 };
 
 export type ServiceType = {

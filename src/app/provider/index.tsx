@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { ratingSummary } from '@/components/rating';
 import { Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -40,11 +42,12 @@ export default function ProviderHome() {
   const { session, signOut } = useAuth();
   const userId = session?.user.id ?? '';
   const { services } = useServiceTypes();
+  const [toggling, setToggling] = useState(false);
   const { data, failed, refresh } = usePolling(async () => {
     const provider = unwrap(
       await supabase
         .from('providers')
-        .select('id, business_name, verification_status, is_available')
+        .select('id, business_name, verification_status, is_available, rating_avg, rating_count')
         .eq('id', userId)
         .maybeSingle(),
     ) as Provider;
@@ -104,6 +107,13 @@ export default function ProviderHome() {
   );
   const open = requests.filter((request) => request.status === 'open');
 
+  async function setAvailable(value: boolean) {
+    setToggling(true);
+    await supabase.from('providers').update({ is_available: value }).eq('id', userId);
+    setToggling(false);
+    refresh();
+  }
+
   function renderRequest(request: ServiceRequest) {
     const service = services?.find((item) => item.id === request.service_type_id);
     const myOffer = offerByRequest.get(request.id);
@@ -150,6 +160,33 @@ export default function ProviderHome() {
         </Card>
       ) : null}
 
+      {approved ? (
+        <Card highlight={provider.is_available}>
+          <View style={styles.availability}>
+            <View style={styles.availabilityText}>
+              <Text style={styles.verification}>
+                {provider.is_available ? 'Disponible' : 'No disponible'}
+              </Text>
+              <Text style={styles.verificationDetail}>
+                {provider.is_available
+                  ? 'Estás recibiendo solicitudes.'
+                  : 'No verás solicitudes nuevas hasta que te actives.'}
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Disponible para recibir solicitudes"
+              value={provider.is_available}
+              disabled={toggling}
+              onValueChange={(value) => void setAvailable(value)}
+              trackColor={{ true: Colors.primary, false: Colors.border }}
+            />
+          </View>
+          <Text style={styles.requestMeta}>
+            {ratingSummary(provider.rating_avg, provider.rating_count)}
+          </Text>
+        </Card>
+      ) : null}
+
       {failed ? <ErrorText>Sin conexión. Mostrando la última información.</ErrorText> : null}
 
       {serviceCount === 0 ? (
@@ -167,7 +204,7 @@ export default function ProviderHome() {
         </>
       ) : null}
 
-      {approved && serviceCount > 0 ? (
+      {approved && serviceCount > 0 && provider.is_available ? (
         <>
           <Subtitle>Solicitudes abiertas</Subtitle>
           {open.length === 0 ? (
@@ -187,13 +224,22 @@ export default function ProviderHome() {
         variant={serviceCount > 0 ? 'secondary' : 'primary'}
         onPress={() => router.push('/provider/services')}
       />
+      {approved ? (
+        <Button
+          label="Historial de servicios"
+          variant="secondary"
+          onPress={() => router.push('/provider/history')}
+        />
+      ) : null}
       <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  verification: { fontSize: 16, fontWeight: '700' },
+  verification: { fontSize: 16, fontWeight: '700', color: Colors.text },
+  availability: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  availabilityText: { flex: 1, gap: 2 },
   verificationDetail: { fontSize: 14, lineHeight: 20, color: Colors.text },
   request: {
     padding: Spacing.md,

@@ -54,6 +54,15 @@ export function buildMapHtml(initial: MapMarker[]) {
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
 
+  // Nombres de calles y lugares en español (o el nombre local si no hay traducción).
+  map.on('load', function () {
+    map.getStyle().layers.forEach(function (layer) {
+      if (layer.type === 'symbol' && layer.layout && layer.layout['text-field']) {
+        map.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:es'], ['get', 'name']]);
+      }
+    });
+  });
+
   var layers = {};
   var fitted = '';
 

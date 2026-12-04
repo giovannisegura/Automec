@@ -12,7 +12,8 @@ y el chofer elige.
 | 2 | Crear solicitud, recibir ofertas, aceptar, estados del servicio | Hecho |
 | 3 | Mapa con seguimiento del proveedor | Hecho |
 | 3b | Notificaciones y chat | Siguiente |
-| 4 | Calificaciones, historial, panel de administración | Pendiente |
+| 4 | Calificaciones, historial y disponibilidad del proveedor | Hecho |
+| 4b | Panel de administración | Pendiente |
 | 5 | Pago dentro de la app (al inicio se paga en efectivo) | Pendiente |
 
 ## Tecnología
@@ -31,6 +32,7 @@ y el chofer elige.
    de [`supabase/migrations`](supabase/migrations): pega su contenido y pulsa **Run**.
    - `0001_init.sql`
    - `0002_solicitudes_y_ofertas.sql`
+   - `0003_calificaciones_y_disponibilidad.sql`
 3. Mientras desarrollamos, desactiva la confirmación por correo:
    **Authentication → Sign In / Providers → Email → Confirm email** (apagado).
 

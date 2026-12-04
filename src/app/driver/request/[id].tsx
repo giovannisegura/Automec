@@ -14,19 +14,30 @@ import {
   Title,
 } from '@/components/ui';
 import { MapView } from '@/components/map-view';
+import { RatingCard, ratingSummary } from '@/components/rating';
 import { Colors, Spacing } from '@/constants/theme';
 import { distanceKm, DRIVER_STATUS, formatDistance, formatSoles } from '@/lib/format';
 import type { MapMarker } from '@/lib/map-html';
 import { unwrap, usePolling } from '@/lib/polling';
+import { useAuth } from '@/lib/auth';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import type { Coords, Offer, ServiceRequest } from '@/lib/types';
 
 type Contact = { full_name: string; phone: string };
-type ProviderRow = { id: string; business_name: string; lat: number | null; lng: number | null };
+type ProviderRow = {
+  id: string;
+  business_name: string;
+  lat: number | null;
+  lng: number | null;
+  rating_avg: number | null;
+  rating_count: number;
+};
 
 export default function DriverRequest() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { session } = useAuth();
+  const userId = session?.user.id ?? '';
   const { services } = useServiceTypes();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,12 +52,13 @@ export default function DriverRequest() {
     ) as Offer[];
 
     const names = new Map<string, string>();
+    const reputations = new Map<string, string>();
     const positions = new Map<string, Coords>();
     if (offers.length > 0) {
       const providers = unwrap(
         await supabase
           .from('providers')
-          .select('id, business_name, lat, lng')
+          .select('id, business_name, lat, lng, rating_avg, rating_count')
           .in(
             'id',
             offers.map((offer) => offer.provider_id),
@@ -54,6 +66,7 @@ export default function DriverRequest() {
       ) as ProviderRow[];
       for (const provider of providers) {
         names.set(provider.id, provider.business_name);
+        reputations.set(provider.id, ratingSummary(provider.rating_avg, provider.rating_count));
         if (provider.lat !== null && provider.lng !== null) {
           positions.set(provider.id, { lat: provider.lat, lng: provider.lng });
         }
@@ -74,7 +87,18 @@ export default function DriverRequest() {
     // La posición del proveedor solo se muestra mientras viene en camino o trabaja.
     const tracking = ['accepted', 'en_route', 'in_progress'].includes(request.status);
     const providerCoords = (accepted && tracking && positions.get(accepted.provider_id)) || null;
-    return { request, offers, names, accepted, contact, providerCoords };
+
+    let myStars: number | null = null;
+    if (request.status === 'completed') {
+      const rating = await supabase
+        .from('ratings')
+        .select('stars')
+        .eq('request_id', id)
+        .eq('rater_id', userId)
+        .maybeSingle();
+      myStars = (rating.data as { stars: number } | null)?.stars ?? null;
+    }
+    return { request, offers, names, reputations, positions, accepted, contact, providerCoords, myStars };
   });
 
   if (!data) {
@@ -88,7 +112,8 @@ export default function DriverRequest() {
     );
   }
 
-  const { request, offers, names, accepted, contact, providerCoords } = data;
+  const { request, offers, names, reputations, positions, accepted, contact, providerCoords, myStars } =
+    data;
   const service = services?.find((item) => item.id === request.service_type_id);
   const pending = offers.filter((offer) => offer.status === 'pending');
   const canCancel = ['open', 'accepted', 'en_route'].includes(request.status);
@@ -165,6 +190,15 @@ export default function DriverRequest() {
         </Card>
       ) : null}
 
+      {request.status === 'completed' && accepted ? (
+        <RatingCard
+          requestId={request.id}
+          who={names.get(accepted.provider_id) || 'el proveedor'}
+          given={myStars}
+          onDone={refresh}
+        />
+      ) : null}
+
       {request.status === 'open' && pending.length > 0 ? (
         <>
           <Subtitle>
@@ -176,6 +210,12 @@ export default function DriverRequest() {
                 <Text style={styles.offerName}>{names.get(offer.provider_id) || 'Proveedor'}</Text>
                 <Text style={styles.offerAmount}>{formatSoles(offer.amount)}</Text>
               </View>
+              <Text style={styles.offerEta}>
+                {reputations.get(offer.provider_id) ?? ''}
+                {positions.has(offer.provider_id)
+                  ? ` · ${formatDistance(distanceKm(positions.get(offer.provider_id)!, request))} de ti`
+                  : ''}
+              </Text>
               <Text style={styles.offerEta}>Llega en {offer.eta_minutes} min</Text>
               {offer.note ? <Text style={styles.offerNote}>{offer.note}</Text> : null}
               <Button
