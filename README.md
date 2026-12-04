@@ -9,8 +9,8 @@ y el chofer elige.
 | Fase | Contenido | Estado |
 | --- | --- | --- |
 | 1 | Proyecto, modelo de datos, registro e inicio de sesión con roles | Hecho |
-| 2 | Crear solicitud, recibir ofertas, aceptar, estados del servicio | Siguiente |
-| 3 | Mapa en tiempo real, notificaciones, chat | Pendiente |
+| 2 | Crear solicitud, recibir ofertas, aceptar, estados del servicio | Hecho |
+| 3 | Mapa en tiempo real, notificaciones, chat | Siguiente |
 | 4 | Calificaciones, historial, panel de administración | Pendiente |
 | 5 | Pago dentro de la app (al inicio se paga en efectivo) | Pendiente |
 
@@ -24,8 +24,10 @@ y el chofer elige.
 ### 1. Crear el proyecto en Supabase (una sola vez)
 
 1. Crea una cuenta gratuita en [supabase.com](https://supabase.com) y un proyecto nuevo.
-2. Abre **SQL Editor**, pega todo el contenido de
-   [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) y pulsa **Run**.
+2. Abre **SQL Editor** y ejecuta, en orden y cada uno en una consulta nueva, los archivos
+   de [`supabase/migrations`](supabase/migrations): pega su contenido y pulsa **Run**.
+   - `0001_init.sql`
+   - `0002_solicitudes_y_ofertas.sql`
 3. Mientras desarrollamos, desactiva la confirmación por correo:
    **Authentication → Sign In / Providers → Email → Confirm email** (apagado).
 
@@ -50,6 +52,17 @@ npx expo start
 
 Instala **Expo Go** en tu celular y escanea el código QR que aparece en la terminal.
 Para verla en el navegador, pulsa `w` en esa misma terminal.
+
+## Probar el flujo completo
+
+Necesitas dos cuentas: una de chofer y una de proveedor aprobado que ofrezca el servicio.
+En la computadora, abre la app en una ventana normal (chofer) y en una ventana de
+incógnito (proveedor) para tener las dos sesiones a la vez.
+
+1. Chofer: elige un servicio, permite la ubicación y pulsa **Pedir ayuda**.
+2. Proveedor: abre la solicitud y envía su oferta (monto y minutos).
+3. Chofer: acepta la oferta. Recién entonces cada uno ve el teléfono del otro.
+4. Proveedor: avanza el servicio hasta **Trabajo terminado**.
 
 ## Aprobar a un proveedor
 

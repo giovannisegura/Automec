@@ -21,3 +21,38 @@ export type ServiceType = {
   description: string;
   icon: string;
 };
+
+export type RequestStatus =
+  | 'open'
+  | 'accepted'
+  | 'en_route'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled';
+export type OfferStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn';
+
+export type ServiceRequest = {
+  id: string;
+  driver_id: string;
+  service_type_id: string;
+  status: RequestStatus;
+  lat: number;
+  lng: number;
+  address: string;
+  description: string;
+  vehicle: string;
+  accepted_offer_id: string | null;
+  created_at: string;
+};
+
+export type Offer = {
+  id: string;
+  request_id: string;
+  provider_id: string;
+  amount: number;
+  eta_minutes: number;
+  note: string;
+  status: OfferStatus;
+};
+
+export type Coords = { lat: number; lng: number };

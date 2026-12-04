@@ -1,0 +1,237 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Linking, StyleSheet, Text } from 'react-native';
+
+import {
+  BackLink,
+  Button,
+  Card,
+  Detail,
+  ErrorText,
+  Field,
+  LoadingScreen,
+  Screen,
+  Title,
+} from '@/components/ui';
+import { Colors } from '@/constants/theme';
+import { useAuth } from '@/lib/auth';
+import { formatSoles, mapsUrl, minutesAgo, PROVIDER_STATUS } from '@/lib/format';
+import { unwrap, usePolling } from '@/lib/polling';
+import { useServiceTypes } from '@/lib/services';
+import { supabase } from '@/lib/supabase';
+import type { Offer, RequestStatus, ServiceRequest } from '@/lib/types';
+
+type Contact = { full_name: string; phone: string };
+type Loaded = { request: ServiceRequest | null; myOffer: Offer | null; driver: Contact | null };
+
+/** Siguiente paso que puede dar el proveedor elegido en cada estado. */
+const NEXT_STEP: Partial<Record<RequestStatus, { status: RequestStatus; label: string }>> = {
+  accepted: { status: 'en_route', label: 'Voy en camino' },
+  en_route: { status: 'in_progress', label: 'Llegué, empiezo a trabajar' },
+  in_progress: { status: 'completed', label: 'Trabajo terminado' },
+};
+
+export default function ProviderRequest() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { session } = useAuth();
+  const userId = session?.user.id ?? '';
+  const { services } = useServiceTypes();
+
+  const [amount, setAmount] = useState('');
+  const [eta, setEta] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const { data, failed, refresh } = usePolling(async (): Promise<Loaded> => {
+    const result = await supabase.from('service_requests').select('*').eq('id', id).maybeSingle();
+    if (result.error) throw result.error;
+    const request = result.data as ServiceRequest | null;
+    if (!request) return { request: null, myOffer: null, driver: null };
+
+    const offers = unwrap(
+      await supabase.from('offers').select('*').eq('request_id', id).eq('provider_id', userId),
+    ) as Offer[];
+    const myOffer = offers[0] ?? null;
+
+    // Los datos del chofer solo se ven si eligió mi oferta.
+    let driver: Contact | null = null;
+    if (myOffer?.status === 'accepted') {
+      const profile = await supabase
+        .from('profiles')
+        .select('full_name, phone')
+        .eq('id', request.driver_id)
+        .maybeSingle();
+      driver = (profile.data as Contact | null) ?? null;
+    }
+    return { request, myOffer, driver };
+  });
+
+  if (!data) {
+    if (!failed) return <LoadingScreen />;
+    return (
+      <Screen>
+        <BackLink />
+        <ErrorText>No pudimos cargar la solicitud. Revisa tu conexión.</ErrorText>
+        <Button label="Reintentar" onPress={refresh} />
+      </Screen>
+    );
+  }
+
+  const { request, myOffer, driver } = data;
+  if (!request) {
+    return (
+      <Screen>
+        <BackLink />
+        <Title>Solicitud no disponible</Title>
+        <Text style={styles.text}>El chofer la canceló o ya eligió otra oferta.</Text>
+      </Screen>
+    );
+  }
+
+  const service = services?.find((item) => item.id === request.service_type_id);
+  const mine = myOffer?.status === 'accepted';
+  const nextStep = mine ? NEXT_STEP[request.status] : undefined;
+
+  async function sendOffer() {
+    const value = Number(amount.replace(',', '.'));
+    const minutes = Number(eta);
+    if (!Number.isFinite(value) || value <= 0 || value > 99999) {
+      setError('Escribe el monto en soles, por ejemplo 80.');
+      return;
+    }
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) {
+      setError('Escribe en cuántos minutos llegas, por ejemplo 20.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { error: insertError } = await supabase.from('offers').insert({
+      request_id: id,
+      provider_id: userId,
+      amount: Math.round(value * 100) / 100,
+      eta_minutes: minutes,
+      note: note.trim(),
+    });
+    setBusy(false);
+    if (insertError) {
+      setError(
+        insertError.code === '23505'
+          ? 'Ya enviaste una oferta para esta solicitud.'
+          : 'No se pudo enviar la oferta. Puede que la solicitud ya no esté abierta.',
+      );
+    }
+    refresh();
+  }
+
+  async function advance(status: RequestStatus) {
+    setBusy(true);
+    setError(null);
+    const { error: rpcError } = await supabase.rpc('advance_request', {
+      request: id,
+      new_status: status,
+    });
+    setBusy(false);
+    if (rpcError) setError('No se pudo actualizar el estado. Puede que el chofer haya cancelado.');
+    refresh();
+  }
+
+  return (
+    <Screen>
+      <BackLink />
+      <Title>{service ? `${service.icon} ${service.name}` : 'Solicitud'}</Title>
+
+      {mine ? (
+        <Card highlight>
+          <Text style={styles.status}>{PROVIDER_STATUS[request.status]}</Text>
+          <Detail label="Monto acordado" value={formatSoles(myOffer.amount)} />
+          {request.status === 'completed' ? (
+            <Text style={styles.text}>Cobra {formatSoles(myOffer.amount)} en efectivo al chofer.</Text>
+          ) : null}
+        </Card>
+      ) : myOffer ? (
+        <Card highlight>
+          <Text style={styles.status}>
+            {myOffer.status === 'pending' ? 'Oferta enviada' : 'El chofer no eligió tu oferta'}
+          </Text>
+          <Text style={styles.text}>
+            {formatSoles(myOffer.amount)} · llegada en {myOffer.eta_minutes} min
+            {myOffer.status === 'pending' ? '. Esperando la respuesta del chofer.' : ''}
+          </Text>
+        </Card>
+      ) : null}
+
+      {failed ? <ErrorText>Sin conexión. Mostrando la última información.</ErrorText> : null}
+
+      <Card>
+        <Detail label="Referencia" value={request.address} />
+        <Detail label="Vehículo" value={request.vehicle} />
+        <Detail label="Qué pasó" value={request.description} />
+        <Detail label="Solicitado" value={minutesAgo(request.created_at)} />
+        <Button
+          label="Ver ubicación en el mapa"
+          variant="secondary"
+          onPress={() => void Linking.openURL(mapsUrl(request))}
+        />
+      </Card>
+
+      {mine && driver ? (
+        <Card>
+          <Detail label="Chofer" value={driver.full_name} />
+          {driver.phone && request.status !== 'completed' && request.status !== 'cancelled' ? (
+            <Button
+              label={`Llamar al ${driver.phone}`}
+              variant="secondary"
+              onPress={() => void Linking.openURL(`tel:${driver.phone}`)}
+            />
+          ) : null}
+        </Card>
+      ) : null}
+
+      {!myOffer && request.status === 'open' ? (
+        <>
+          <Field
+            label="Tu precio (S/)"
+            value={amount}
+            onChangeText={(text) => setAmount(text.replace(/[^\d.,]/g, ''))}
+            keyboardType="decimal-pad"
+            placeholder="Ej. 80"
+          />
+          <Field
+            label="¿En cuántos minutos llegas?"
+            value={eta}
+            onChangeText={(text) => setEta(text.replace(/\D/g, '').slice(0, 3))}
+            keyboardType="number-pad"
+            placeholder="Ej. 20"
+          />
+          <Field
+            label="Nota para el chofer (opcional)"
+            value={note}
+            onChangeText={setNote}
+            placeholder="Ej. Incluye traslado hasta 10 km"
+            multiline
+          />
+        </>
+      ) : null}
+
+      {error ? <ErrorText>{error}</ErrorText> : null}
+
+      {!myOffer && request.status === 'open' ? (
+        <Button label="Enviar oferta" onPress={() => void sendOffer()} loading={busy} />
+      ) : null}
+
+      {nextStep ? (
+        <Button
+          label={nextStep.label}
+          onPress={() => void advance(nextStep.status)}
+          loading={busy}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  status: { fontSize: 20, fontWeight: '700', color: Colors.text },
+  text: { fontSize: 15, lineHeight: 21, color: Colors.text },
+});

@@ -1,14 +1,25 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
+import { Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import {
+  ACTIVE_STATUSES,
+  distanceKm,
+  formatDistance,
+  formatSoles,
+  minutesAgo,
+  PROVIDER_STATUS,
+} from '@/lib/format';
+import { getCurrentCoords } from '@/lib/location';
+import { unwrap, usePolling } from '@/lib/polling';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
-import type { Provider, VerificationStatus } from '@/lib/types';
+import type { Coords, Offer, Provider, ServiceRequest, VerificationStatus } from '@/lib/types';
 
-const STATUS: Record<VerificationStatus, { label: string; detail: string; color: string }> = {
+const VERIFICATION: Record<VerificationStatus, { label: string; detail: string; color: string }> = {
   pending: {
     label: 'En revisión',
     detail: 'Estamos verificando tus datos. Te avisaremos cuando puedas recibir solicitudes.',
@@ -28,158 +39,176 @@ const STATUS: Record<VerificationStatus, { label: string; detail: string; color:
 
 export default function ProviderHome() {
   const { session, signOut } = useAuth();
-  const userId = session?.user.id;
-  const { services, failed: servicesFailed, retry: retryServices } = useServiceTypes();
+  const userId = session?.user.id ?? '';
+  const { services } = useServiceTypes();
+  const [myCoords, setMyCoords] = useState<Coords | null>(null);
 
-  const [provider, setProvider] = useState<Provider | null>(null);
-  const [offered, setOffered] = useState<Set<string>>(new Set());
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState<string | null>(null);
-
-  const [attempt, setAttempt] = useState(0);
-
+  // La ubicación solo sirve para mostrar la distancia; si no hay permiso, se omite.
   useEffect(() => {
-    if (!userId) return;
     let cancelled = false;
-    void Promise.all([
-      supabase
+    getCurrentCoords()
+      .then((coords) => {
+        if (!cancelled) setMyCoords(coords);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const { data, failed, refresh } = usePolling(async () => {
+    const provider = unwrap(
+      await supabase
         .from('providers')
         .select('id, business_name, verification_status, is_available')
         .eq('id', userId)
         .maybeSingle(),
-      supabase.from('provider_services').select('service_type_id').eq('provider_id', userId),
-    ]).then(([providerResult, offeredResult]) => {
-      if (cancelled) return;
-      if (providerResult.error || offeredResult.error || !providerResult.data) {
-        setError('No pudimos cargar tus datos. Revisa tu conexión.');
-      } else {
-        setError(null);
-        setProvider(providerResult.data as Provider);
-        setOffered(new Set(offeredResult.data.map((row) => row.service_type_id as string)));
-      }
-      setLoaded(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, attempt]);
+    ) as Provider;
+    const offered = unwrap(
+      await supabase.from('provider_services').select('service_type_id').eq('provider_id', userId),
+    ) as { service_type_id: string }[];
+    // Las reglas de la base solo devuelven las solicitudes abiertas de mis servicios
+    // y aquellas en las que ya oferté.
+    const requests = unwrap(
+      await supabase
+        .from('service_requests')
+        .select('*')
+        .in('status', ACTIVE_STATUSES)
+        .order('created_at', { ascending: false })
+        .limit(50),
+    ) as ServiceRequest[];
+    const offers = unwrap(
+      await supabase.from('offers').select('*').eq('provider_id', userId),
+    ) as Offer[];
+    return { provider, serviceCount: offered.length, requests, offers };
+  });
 
-  async function toggle(serviceId: string) {
-    if (!userId || saving) return;
-    const wasOffered = offered.has(serviceId);
-    setSaving(serviceId);
-    setError(null);
-    const { error: saveError } = wasOffered
-      ? await supabase
-          .from('provider_services')
-          .delete()
-          .eq('provider_id', userId)
-          .eq('service_type_id', serviceId)
-      : await supabase
-          .from('provider_services')
-          .insert({ provider_id: userId, service_type_id: serviceId });
-    setSaving(null);
-    if (saveError) {
-      setError('No se pudo guardar el cambio. Inténtalo de nuevo.');
-      return;
-    }
-    setOffered((current) => {
-      const next = new Set(current);
-      if (wasOffered) next.delete(serviceId);
-      else next.add(serviceId);
-      return next;
-    });
+  if (!data) {
+    if (!failed) return <LoadingScreen />;
+    return (
+      <Screen>
+        <Title>Mi negocio</Title>
+        <ErrorText>No pudimos cargar tus datos. Revisa tu conexión.</ErrorText>
+        <Button label="Reintentar" onPress={refresh} />
+        <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+      </Screen>
+    );
   }
 
-  if (!loaded || (!services && !servicesFailed)) return <LoadingScreen />;
+  const { provider, serviceCount, requests, offers } = data;
+  const verification = VERIFICATION[provider.verification_status];
+  const approved = provider.verification_status === 'approved';
+  const offerByRequest = new Map(offers.map((offer) => [offer.request_id, offer]));
 
-  const status = provider ? STATUS[provider.verification_status] : null;
+  const jobs = requests.filter(
+    (request) =>
+      request.status !== 'open' && offerByRequest.get(request.id)?.id === request.accepted_offer_id,
+  );
+  const open = requests.filter((request) => request.status === 'open');
+
+  function renderRequest(request: ServiceRequest) {
+    const service = services?.find((item) => item.id === request.service_type_id);
+    const myOffer = offerByRequest.get(request.id);
+    const isJob = request.status !== 'open';
+    return (
+      <Pressable
+        key={request.id}
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/provider/request/[id]', params: { id: request.id } })}
+        style={({ pressed }) => [styles.request, isJob && styles.job, pressed && styles.pressed]}>
+        <View style={styles.requestHeader}>
+          <Text style={styles.requestTitle}>
+            {service ? `${service.icon} ${service.name}` : 'Servicio'}
+          </Text>
+          <Text style={styles.requestMeta}>
+            {myCoords ? formatDistance(distanceKm(myCoords, request)) : minutesAgo(request.created_at)}
+          </Text>
+        </View>
+        <Text style={styles.requestAddress}>{request.address}</Text>
+        {isJob ? (
+          <Text style={styles.tag}>
+            {PROVIDER_STATUS[request.status]}
+            {myOffer ? ` · ${formatSoles(myOffer.amount)}` : ''}
+          </Text>
+        ) : myOffer ? (
+          <Text style={styles.tag}>Oferta enviada · {formatSoles(myOffer.amount)}</Text>
+        ) : (
+          <Text style={styles.requestMeta}>Toca para ver y ofertar · {minutesAgo(request.created_at)}</Text>
+        )}
+      </Pressable>
+    );
+  }
 
   return (
     <Screen>
-      <Title>{provider?.business_name || 'Mi negocio'}</Title>
+      <Title>{provider.business_name || 'Mi negocio'}</Title>
 
-      {status ? (
-        <View style={styles.status}>
-          <Text style={[styles.statusLabel, { color: status.color }]}>{status.label}</Text>
-          <Text style={styles.statusDetail}>{status.detail}</Text>
-        </View>
+      {!approved ? (
+        <Card>
+          <Text style={[styles.verification, { color: verification.color }]}>
+            {verification.label}
+          </Text>
+          <Text style={styles.verificationDetail}>{verification.detail}</Text>
+        </Card>
       ) : null}
 
-      {error ? <ErrorText>{error}</ErrorText> : null}
-      {!provider || servicesFailed ? (
-        <Button
-          label="Reintentar"
-          onPress={() => {
-            retryServices();
-            setAttempt((n) => n + 1);
-          }}
-        />
+      {failed ? <ErrorText>Sin conexión. Mostrando la última información.</ErrorText> : null}
+
+      {serviceCount === 0 ? (
+        <Card highlight>
+          <Text style={styles.verificationDetail}>
+            Aún no eliges qué servicios ofreces. Sin eso no te llegarán solicitudes.
+          </Text>
+        </Card>
       ) : null}
 
-      {provider && services ? (
+      {approved && jobs.length > 0 ? (
         <>
-          <Subtitle>Marca los servicios que ofreces:</Subtitle>
-          <View style={styles.list}>
-            {services.map((service) => {
-              const checked = offered.has(service.id);
-              return (
-                <Pressable
-                  key={service.id}
-                  accessibilityRole="checkbox"
-                  aria-checked={checked}
-                  aria-busy={saving === service.id}
-                  onPress={() => void toggle(service.id)}
-                  style={[styles.row, checked && styles.rowChecked]}>
-                  <Text style={styles.icon}>{service.icon}</Text>
-                  <View style={styles.rowText}>
-                    <Text style={styles.rowTitle}>{service.name}</Text>
-                    <Text style={styles.rowDetail}>{service.description}</Text>
-                  </View>
-                  <View style={[styles.box, checked && styles.boxChecked]}>
-                    {checked ? <Text style={styles.check}>✓</Text> : null}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Subtitle>Tus trabajos en curso</Subtitle>
+          {jobs.map(renderRequest)}
         </>
       ) : null}
 
+      {approved && serviceCount > 0 ? (
+        <>
+          <Subtitle>Solicitudes abiertas</Subtitle>
+          {open.length === 0 ? (
+            <Card>
+              <Text style={styles.verificationDetail}>
+                No hay solicitudes por ahora. Esta lista se actualiza sola.
+              </Text>
+            </Card>
+          ) : (
+            open.map(renderRequest)
+          )}
+        </>
+      ) : null}
+
+      <Button
+        label={serviceCount > 0 ? `Mis servicios (${serviceCount})` : 'Elegir mis servicios'}
+        variant={serviceCount > 0 ? 'secondary' : 'primary'}
+        onPress={() => router.push('/provider/services')}
+      />
       <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  status: { padding: Spacing.md, borderRadius: 12, backgroundColor: Colors.surface, gap: Spacing.xs },
-  statusLabel: { fontSize: 16, fontWeight: '700' },
-  statusDetail: { fontSize: 14, lineHeight: 20, color: Colors.text },
-  list: { gap: Spacing.sm },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
+  verification: { fontSize: 16, fontWeight: '700' },
+  verificationDetail: { fontSize: 14, lineHeight: 20, color: Colors.text },
+  request: {
     padding: Spacing.md,
     borderRadius: 12,
     borderWidth: 2,
     borderColor: Colors.border,
+    gap: Spacing.xs,
   },
-  rowChecked: { borderColor: Colors.primary, backgroundColor: Colors.primarySoft },
-  rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 16, fontWeight: '700', color: Colors.text },
-  rowDetail: { fontSize: 13, color: Colors.textSecondary },
-  icon: { fontSize: 28 },
-  box: {
-    width: 26,
-    height: 26,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: Colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  boxChecked: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  check: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  job: { borderColor: Colors.primary, backgroundColor: Colors.primarySoft },
+  pressed: { backgroundColor: Colors.surface },
+  requestHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.sm },
+  requestTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: Colors.text },
+  requestMeta: { fontSize: 13, color: Colors.textSecondary },
+  requestAddress: { fontSize: 15, lineHeight: 20, color: Colors.text },
+  tag: { fontSize: 14, fontWeight: '700', color: Colors.primary },
 });

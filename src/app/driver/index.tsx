@@ -1,57 +1,88 @@
-import { useState } from 'react';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
+import { Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { ACTIVE_STATUSES, DRIVER_STATUS } from '@/lib/format';
+import { usePolling } from '@/lib/polling';
 import { useServiceTypes } from '@/lib/services';
+import { supabase } from '@/lib/supabase';
+import type { RequestStatus } from '@/lib/types';
+
+type ActiveRequest = { id: string; status: RequestStatus; service_type_id: string };
 
 export default function DriverHome() {
-  const { profile, signOut } = useAuth();
+  const { profile, session, signOut } = useAuth();
+  const userId = session?.user.id ?? '';
   const { services, failed, retry } = useServiceTypes();
-  const [selected, setSelected] = useState<string | null>(null);
 
-  if (!services && !failed) return <LoadingScreen />;
+  // La solicitud en curso del chofer, si tiene una.
+  const active = usePolling(async () => {
+    const { data, error } = await supabase
+      .from('service_requests')
+      .select('id, status, service_type_id')
+      .eq('driver_id', userId)
+      .in('status', ACTIVE_STATUSES)
+      .limit(1);
+    if (error) throw error;
+    return { request: (data[0] as ActiveRequest | undefined) ?? null };
+  });
+
+  if ((!services && !failed) || (!active.data && !active.failed)) return <LoadingScreen />;
 
   const firstName = profile?.full_name.split(' ')[0] ?? '';
-  const chosen = services?.find((service) => service.id === selected);
+  const current = active.data?.request ?? null;
+  const currentService = services?.find((service) => service.id === current?.service_type_id);
+
+  function openRequest(id: string) {
+    router.push({ pathname: '/driver/request/[id]', params: { id } });
+  }
 
   return (
     <Screen>
       <Title>Hola{firstName ? `, ${firstName}` : ''}</Title>
-      <Subtitle>¿Qué necesitas?</Subtitle>
 
-      {failed ? (
+      {current ? (
+        <Card highlight>
+          <Text style={styles.activeTitle}>
+            {currentService ? `${currentService.icon} ${currentService.name}` : 'Solicitud en curso'}
+          </Text>
+          <Text style={styles.activeStatus}>{DRIVER_STATUS[current.status]}</Text>
+          <Button label="Ver mi solicitud" onPress={() => openRequest(current.id)} />
+        </Card>
+      ) : (
+        <Subtitle>¿Qué necesitas?</Subtitle>
+      )}
+
+      {failed || active.failed ? (
         <>
-          <ErrorText>No pudimos cargar los servicios. Revisa tu conexión.</ErrorText>
-          <Button label="Reintentar" onPress={retry} />
+          <ErrorText>No pudimos cargar la información. Revisa tu conexión.</ErrorText>
+          <Button
+            label="Reintentar"
+            onPress={() => {
+              retry();
+              active.refresh();
+            }}
+          />
         </>
       ) : null}
 
-      <View style={styles.grid}>
-        {services?.map((service) => {
-          const isSelected = service.id === selected;
-          return (
+      {!current ? (
+        <View style={styles.grid}>
+          {services?.map((service) => (
             <Pressable
               key={service.id}
               accessibilityRole="button"
-              aria-selected={isSelected}
-              onPress={() => setSelected(service.id)}
-              style={[styles.card, isSelected && styles.cardSelected]}>
+              onPress={() =>
+                router.push({ pathname: '/driver/new', params: { service: service.id } })
+              }
+              style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
               <Text style={styles.icon}>{service.icon}</Text>
               <Text style={styles.cardTitle}>{service.name}</Text>
               <Text style={styles.cardDetail}>{service.description}</Text>
             </Pressable>
-          );
-        })}
-      </View>
-
-      {chosen ? (
-        <View style={styles.notice}>
-          <Text style={styles.noticeText}>
-            Pronto podrás pedir {chosen.name.toLowerCase()} desde aquí: es lo siguiente que vamos a
-            construir.
-          </Text>
+          ))}
         </View>
       ) : null}
 
@@ -72,10 +103,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     gap: Spacing.xs,
   },
-  cardSelected: { borderColor: Colors.primary, backgroundColor: Colors.primarySoft },
+  cardPressed: { borderColor: Colors.primary, backgroundColor: Colors.primarySoft },
   icon: { fontSize: 32 },
   cardTitle: { fontSize: 17, fontWeight: '700', color: Colors.text },
   cardDetail: { fontSize: 13, lineHeight: 18, color: Colors.textSecondary },
-  notice: { padding: Spacing.md, borderRadius: 12, backgroundColor: Colors.primarySoft },
-  noticeText: { fontSize: 14, lineHeight: 20, color: Colors.text },
+  activeTitle: { fontSize: 18, fontWeight: '700', color: Colors.text },
+  activeStatus: { fontSize: 15, color: Colors.text },
 });

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -85,9 +86,36 @@ export function Field({ label, ...input }: TextInputProps & { label: string }) {
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={Colors.textSecondary}
-        style={styles.input}
+        style={[styles.input, input.multiline && styles.inputMultiline]}
         {...input}
       />
+    </View>
+  );
+}
+
+/** Enlace "Volver" para las pantallas internas. */
+export function BackLink() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      hitSlop={12}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+      <Text style={styles.back}>‹ Volver</Text>
+    </Pressable>
+  );
+}
+
+export function Card({ children, highlight }: { children: ReactNode; highlight?: boolean }) {
+  return <View style={[styles.card, highlight && styles.cardHighlight]}>{children}</View>;
+}
+
+/** Fila "etiqueta: valor" para mostrar detalles. */
+export function Detail({ label, value }: { label: string; value: string }) {
+  if (!value) return null;
+  return (
+    <View style={styles.detail}>
+      <Text style={styles.detailLabel}>{label}</Text>
+      <Text style={styles.detailValue}>{value}</Text>
     </View>
   );
 }
@@ -128,6 +156,12 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.5 },
   buttonLabel: { fontSize: 16, fontWeight: '600', color: '#fff' },
   buttonLabelSecondary: { color: Colors.text },
+  back: { fontSize: 16, fontWeight: '600', color: Colors.primary },
+  card: { padding: Spacing.md, borderRadius: 12, backgroundColor: Colors.surface, gap: Spacing.sm },
+  cardHighlight: { backgroundColor: Colors.primarySoft },
+  detail: { gap: 2 },
+  detailLabel: { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
+  detailValue: { fontSize: 16, lineHeight: 22, color: Colors.text },
   field: { gap: Spacing.xs },
   fieldLabel: { fontSize: 14, fontWeight: '600', color: Colors.text },
   input: {
@@ -140,4 +174,5 @@ const styles = StyleSheet.create({
     color: Colors.text,
     backgroundColor: Colors.background,
   },
+  inputMultiline: { minHeight: 90, paddingVertical: Spacing.sm, textAlignVertical: 'top' },
 });

@@ -32,6 +32,12 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Automec usa tu ubicación para que el auxilio llegue a donde estás."
+        }
       ]
     ],
     "experiments": {
