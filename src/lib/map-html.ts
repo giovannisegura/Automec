@@ -20,7 +20,7 @@ export function toScript(value: unknown) {
 }
 
 /**
- * Página del mapa: Leaflet con mapas de OpenStreetMap (gratis, sin clave).
+ * Página del mapa: Leaflet con mapa base de CARTO sobre datos de OpenStreetMap (sin clave).
  * Se muestra dentro de un WebView en el teléfono y de un iframe en la web.
  */
 export function buildMapHtml(initial: MapMarker[]) {
@@ -40,9 +40,12 @@ export function buildMapHtml(initial: MapMarker[]) {
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   var map = L.map('map');
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OpenStreetMap'
+  // Mapa base de CARTO (datos de OpenStreetMap). Se usa en lugar del servidor de
+  // OpenStreetMap, que rechaza las peticiones hechas desde un WebView o iframe.
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd',
+    maxZoom: 20,
+    attribution: '&copy; OpenStreetMap &copy; CARTO'
   }).addTo(map);
 
   var layers = {};
