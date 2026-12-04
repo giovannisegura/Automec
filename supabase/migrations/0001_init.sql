@@ -220,6 +220,7 @@ alter table public.offers enable row level security;
 
 -- Permisos base: se quita todo y se concede solo lo necesario.
 revoke all on all tables in schema public from anon, authenticated;
+grant usage on schema public to anon, authenticated;
 
 grant select on public.service_types to anon, authenticated;
 
