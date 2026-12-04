@@ -19,8 +19,12 @@ export function toScript(value: unknown) {
     .replace(new RegExp(String.fromCharCode(0x2029), 'g'), '\\u2029');
 }
 
+const MAPLIBRE = 'https://unpkg.com/maplibre-gl@5.24.1/dist';
+/** Mapa base gratuito y sin clave de OpenFreeMap (datos de OpenStreetMap). */
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+
 /**
- * Página del mapa: Leaflet con mapa base de CARTO sobre datos de OpenStreetMap (sin clave).
+ * Página del mapa: MapLibre con el mapa base de OpenFreeMap.
  * Se muestra dentro de un WebView en el teléfono y de un iframe en la web.
  */
 export function buildMapHtml(initial: MapMarker[]) {
@@ -29,24 +33,26 @@ export function buildMapHtml(initial: MapMarker[]) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="${MAPLIBRE}/maplibre-gl.css">
 <style>
   html, body, #map { height: 100%; margin: 0; background: #e8eaed; }
-  .pin { font-size: 30px; line-height: 36px; text-align: center; }
+  .pin { font-size: 30px; line-height: 34px; cursor: pointer; user-select: none; }
 </style>
 </head>
 <body>
 <div id="map"></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="${MAPLIBRE}/maplibre-gl.js"></script>
 <script>
-  var map = L.map('map');
-  // Mapa base de CARTO (datos de OpenStreetMap). Se usa en lugar del servidor de
-  // OpenStreetMap, que rechaza las peticiones hechas desde un WebView o iframe.
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd',
-    maxZoom: 20,
-    attribution: '&copy; OpenStreetMap &copy; CARTO'
-  }).addTo(map);
+  var initial = ${toScript(initial)};
+  var first = initial[0] || { lat: -12.0464, lng: -77.0428 };
+  var map = new maplibregl.Map({
+    container: 'map',
+    style: '${MAP_STYLE}',
+    center: [first.lng, first.lat],
+    zoom: 15,
+    attributionControl: { compact: true }
+  });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
 
   var layers = {};
   var fitted = '';
@@ -63,30 +69,37 @@ export function buildMapHtml(initial: MapMarker[]) {
       seen[m.id] = true;
       var layer = layers[m.id];
       if (!layer) {
-        layer = layers[m.id] = L.marker([m.lat, m.lng], {
-          icon: L.divIcon({ className: 'pin', html: m.emoji, iconSize: [36, 36], iconAnchor: [18, 32] }),
-          draggable: !!m.draggable,
-          title: m.label || ''
-        }).addTo(map);
+        var el = document.createElement('div');
+        el.className = 'pin';
+        el.textContent = m.emoji;
+        el.title = m.label || '';
+        layer = layers[m.id] = new maplibregl.Marker({ element: el, anchor: 'bottom', draggable: !!m.draggable })
+          .setLngLat([m.lng, m.lat])
+          .addTo(map);
         if (m.draggable) {
           layer.on('dragend', function () {
-            var p = layer.getLatLng();
+            var p = layer.getLngLat();
             send({ type: 'move', id: m.id, lat: p.lat, lng: p.lng });
           });
         }
       } else if (!m.draggable) {
-        layer.setLatLng([m.lat, m.lng]);
+        layer.setLngLat([m.lng, m.lat]);
       }
     });
     Object.keys(layers).forEach(function (id) {
-      if (!seen[id]) { map.removeLayer(layers[id]); delete layers[id]; }
+      if (!seen[id]) { layers[id].remove(); delete layers[id]; }
     });
     // Solo se reencuadra cuando aparece o desaparece un pin, no en cada movimiento.
     var key = markers.map(function (m) { return m.id; }).join(',');
     if (key !== fitted && markers.length) {
       fitted = key;
-      if (markers.length === 1) map.setView([markers[0].lat, markers[0].lng], 16);
-      else map.fitBounds(markers.map(function (m) { return [m.lat, m.lng]; }), { padding: [40, 40], maxZoom: 16 });
+      if (markers.length === 1) {
+        map.jumpTo({ center: [markers[0].lng, markers[0].lat], zoom: 15 });
+      } else {
+        var bounds = new maplibregl.LngLatBounds();
+        markers.forEach(function (m) { bounds.extend([m.lng, m.lat]); });
+        map.fitBounds(bounds, { padding: { top: 60, bottom: 100, left: 50, right: 50 }, maxZoom: 16, duration: 0 });
+      }
     }
   };
 
@@ -97,7 +110,7 @@ export function buildMapHtml(initial: MapMarker[]) {
     } catch (e) {}
   });
 
-  window.update(${toScript(initial)});
+  window.update(initial);
 </script>
 </body>
 </html>`;

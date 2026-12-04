@@ -19,9 +19,8 @@ y el chofer elige.
 
 - **App:** React Native con Expo y TypeScript (una sola app para chofer y proveedor).
 - **Servidor y base de datos:** Supabase.
-- **Mapas:** Leaflet con el mapa base de CARTO (datos de OpenStreetMap), sin clave. Sirve para
-  desarrollar y probar; antes de lanzar hay que pasar a un proveedor con cuenta propia
-  (por ejemplo MapTiler, que tiene plan gratuito), porque el uso comercial lo exige.
+- **Mapas:** MapLibre con el mapa base de [OpenFreeMap](https://openfreemap.org)
+  (datos de OpenStreetMap), gratis y sin clave.
 
 ## Puesta en marcha
 
