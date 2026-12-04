@@ -2,8 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-const key = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? '';
+// Solo se usa la dirección base (https://xxxx.supabase.co), aunque en .env
+// se haya pegado con algo más al final, como /rest/v1/.
+const url = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '')
+  .trim()
+  .replace(/^(https?:\/\/[^/]+).*$/, '$1');
+const key = (process.env.EXPO_PUBLIC_SUPABASE_KEY ?? '').trim();
 
 /** Falso mientras no exista el archivo .env con los datos del proyecto de Supabase. */
 export const isSupabaseConfigured = url !== '' && key !== '';
