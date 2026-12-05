@@ -26,6 +26,7 @@ import {
   PROVIDER_STATUS,
 } from '@/lib/format';
 import type { MapMarker } from '@/lib/map-html';
+import { useRoute } from '@/lib/route';
 import { unwrap, usePolling } from '@/lib/polling';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
@@ -103,6 +104,12 @@ export default function ProviderRequest() {
     share: chosen && (status === 'accepted' || status === 'en_route'),
   });
 
+  // Trayecto hasta el chofer, mientras el servicio no haya terminado.
+  const route = useRoute(
+    status === 'open' || status === 'accepted' || status === 'en_route' ? myCoords : null,
+    data?.request ?? null,
+  );
+
   if (!data) {
     if (!failed) return <LoadingScreen />;
     return (
@@ -130,7 +137,13 @@ export default function ProviderRequest() {
   const nextStep = mine ? NEXT_STEP[request.status] : undefined;
   const finished = request.status === 'completed' || request.status === 'cancelled';
   const markers: MapMarker[] = [
-    { id: 'driver', emoji: '📍', label: 'Chofer', lat: request.lat, lng: request.lng },
+    {
+      id: 'driver',
+      emoji: '📍',
+      label: 'Chofer',
+      lat: request.lat,
+      lng: request.lng,
+    },
   ];
   if (myCoords) markers.push({ id: 'me', emoji: '🚚', label: 'Tú', ...myCoords });
 
@@ -151,7 +164,11 @@ export default function ProviderRequest() {
     if (myCoords) {
       await supabase
         .from('providers')
-        .update({ lat: myCoords.lat, lng: myCoords.lng, location_updated_at: new Date().toISOString() })
+        .update({
+          lat: myCoords.lat,
+          lng: myCoords.lng,
+          location_updated_at: new Date().toISOString(),
+        })
         .eq('id', userId);
     }
     const { error: insertError } = await supabase.from('offers').insert({
@@ -194,7 +211,9 @@ export default function ProviderRequest() {
           <Text style={styles.status}>{PROVIDER_STATUS[request.status]}</Text>
           <Detail label="Monto acordado" value={formatSoles(myOffer.amount)} />
           {request.status === 'completed' ? (
-            <Text style={styles.text}>Cobra {formatSoles(myOffer.amount)} en efectivo al chofer.</Text>
+            <Text style={styles.text}>
+              Cobra {formatSoles(myOffer.amount)} en efectivo al chofer.
+            </Text>
           ) : null}
         </Card>
       ) : myOffer ? (
@@ -220,12 +239,17 @@ export default function ProviderRequest() {
         />
       ) : null}
 
-      {!finished ? <MapView markers={markers} /> : null}
+      {!finished ? <MapView markers={markers} route={route} /> : null}
 
       <Card>
         <Detail
           label="Distancia"
-          value={myCoords && !finished ? formatDistance(distanceKm(myCoords, request)) : ''}
+          value={
+            myCoords && !finished
+              ? formatDistance(route?.km ?? distanceKm(myCoords, request)) +
+                (route?.minutes ? ` · unos ${route.minutes} min` : '')
+              : ''
+          }
         />
         <Detail label="Referencia" value={request.address} />
         <Detail label="Vehículo" value={request.vehicle} />

@@ -2,17 +2,20 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { buildMapHtml, parseMapMessage, type MapMarker } from '@/lib/map-html';
+import type { RouteLine } from '@/lib/route';
 import type { Coords } from '@/lib/types';
 
 type Props = {
   markers: MapMarker[];
+  /** Trayecto que se dibuja entre dos pines. */
+  route?: RouteLine | null;
   /** Se llama cuando la persona arrastra un pin movible. */
   onMove?: (coords: Coords) => void;
   height?: number;
 };
 
 /** Mapa con pines (versión para el navegador). */
-export function MapView({ markers, onMove, height = 260 }: Props) {
+export function MapView({ markers, route = null, onMove, height = 260 }: Props) {
   const ref = useRef<HTMLIFrameElement>(null);
   // La página se crea una sola vez; los cambios posteriores se envían como mensajes.
   const [html] = useState(() => buildMapHtml(markers));
@@ -24,6 +27,12 @@ export function MapView({ markers, onMove, height = 260 }: Props) {
       ref.current?.contentWindow?.postMessage(JSON.stringify({ type: 'markers', markers }), '*');
     }
   }, [markers, ready]);
+
+  useEffect(() => {
+    if (ready) {
+      ref.current?.contentWindow?.postMessage(JSON.stringify({ type: 'route', route }), '*');
+    }
+  }, [route, ready]);
 
   useEffect(() => {
     const listener = (event: MessageEvent) => {

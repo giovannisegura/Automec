@@ -66,6 +66,40 @@ export function buildMapHtml(initial: MapMarker[]) {
   var layers = {};
   var fitted = '';
 
+  // Línea del trayecto: continua si sigue las calles, punteada si es solo referencia.
+  var route = null;
+  var styleReady = false;
+  function drawRoute() {
+    if (!styleReady) return;
+    var data = {
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'LineString', coordinates: route ? route.line : [] }
+    };
+    var exact = !!(route && route.exact);
+    if (!map.getSource('route')) {
+      map.addSource('route', { type: 'geojson', data: data });
+      map.addLayer({
+        id: 'route-exact', type: 'line', source: 'route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#D9480F', 'line-width': 5, 'line-opacity': 0.85 }
+      });
+      map.addLayer({
+        id: 'route-rough', type: 'line', source: 'route',
+        paint: { 'line-color': '#D9480F', 'line-width': 3, 'line-opacity': 0.7, 'line-dasharray': [1, 2] }
+      });
+    } else {
+      map.getSource('route').setData(data);
+    }
+    map.setLayoutProperty('route-exact', 'visibility', exact ? 'visible' : 'none');
+    map.setLayoutProperty('route-rough', 'visibility', exact ? 'none' : 'visible');
+  }
+  window.setRoute = function (next) {
+    route = next && next.line && next.line.length > 1 ? next : null;
+    drawRoute();
+  };
+  map.on('load', function () { styleReady = true; drawRoute(); });
+
   function send(message) {
     var text = JSON.stringify(message);
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(text);
@@ -116,6 +150,7 @@ export function buildMapHtml(initial: MapMarker[]) {
     try {
       var data = JSON.parse(event.data);
       if (data && data.type === 'markers') window.update(data.markers);
+      if (data && data.type === 'route') window.setRoute(data.route);
     } catch (e) {}
   });
 
@@ -130,7 +165,12 @@ export function parseMapMessage(text: unknown): MapMessage | null {
   try {
     const data = JSON.parse(text) as Partial<MapMessage>;
     if (data.type === 'move' && typeof data.lat === 'number' && typeof data.lng === 'number') {
-      return { type: 'move', id: String(data.id), lat: data.lat, lng: data.lng };
+      return {
+        type: 'move',
+        id: String(data.id),
+        lat: data.lat,
+        lng: data.lng,
+      };
     }
   } catch {
     // No es un mensaje del mapa.

@@ -20,6 +20,7 @@ import { distanceKm, DRIVER_STATUS, formatDistance, formatSoles } from '@/lib/fo
 import type { MapMarker } from '@/lib/map-html';
 import { unwrap, usePolling } from '@/lib/polling';
 import { useAuth } from '@/lib/auth';
+import { useRoute } from '@/lib/route';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import type { Coords, Offer, ServiceRequest } from '@/lib/types';
@@ -98,8 +99,22 @@ export default function DriverRequest() {
         .maybeSingle();
       myStars = (rating.data as { stars: number } | null)?.stars ?? null;
     }
-    return { request, offers, names, reputations, positions, accepted, contact, providerCoords, myStars };
+    return {
+      request,
+      offers,
+      names,
+      reputations,
+      positions,
+      accepted,
+      contact,
+      providerCoords,
+      myStars,
+    };
   });
+
+  // El trayecto se dibuja mientras el auxilio viene en camino.
+  const coming = data?.request.status === 'accepted' || data?.request.status === 'en_route';
+  const route = useRoute((coming && data?.providerCoords) || null, data?.request ?? null);
 
   if (!data) {
     if (!failed) return <LoadingScreen />;
@@ -112,21 +127,44 @@ export default function DriverRequest() {
     );
   }
 
-  const { request, offers, names, reputations, positions, accepted, contact, providerCoords, myStars } =
-    data;
+  const {
+    request,
+    offers,
+    names,
+    reputations,
+    positions,
+    accepted,
+    contact,
+    providerCoords,
+    myStars,
+  } = data;
   const service = services?.find((item) => item.id === request.service_type_id);
   const pending = offers.filter((offer) => offer.status === 'pending');
   const canCancel = ['open', 'accepted', 'en_route'].includes(request.status);
   const finished = request.status === 'completed' || request.status === 'cancelled';
   const markers: MapMarker[] = [
-    { id: 'me', emoji: '📍', label: 'Tu ubicación', lat: request.lat, lng: request.lng },
+    {
+      id: 'me',
+      emoji: '📍',
+      label: 'Tu ubicación',
+      lat: request.lat,
+      lng: request.lng,
+    },
   ];
-  if (providerCoords) markers.push({ id: 'provider', emoji: '🚚', label: 'Tu auxilio', ...providerCoords });
+  if (providerCoords)
+    markers.push({
+      id: 'provider',
+      emoji: '🚚',
+      label: 'Tu auxilio',
+      ...providerCoords,
+    });
 
   async function accept(offerId: string) {
     setBusy(offerId);
     setError(null);
-    const { error: rpcError } = await supabase.rpc('accept_offer', { offer: offerId });
+    const { error: rpcError } = await supabase.rpc('accept_offer', {
+      offer: offerId,
+    });
     setBusy(null);
     if (rpcError) setError('No se pudo aceptar la oferta. Puede que ya no esté disponible.');
     refresh();
@@ -135,7 +173,9 @@ export default function DriverRequest() {
   async function cancel() {
     setBusy('cancel');
     setError(null);
-    const { error: rpcError } = await supabase.rpc('cancel_request', { request: id });
+    const { error: rpcError } = await supabase.rpc('cancel_request', {
+      request: id,
+    });
     setBusy(null);
     setConfirmCancel(false);
     if (rpcError) setError('No se pudo cancelar: el trabajo ya empezó o terminó.');
@@ -158,7 +198,8 @@ export default function DriverRequest() {
         ) : null}
         {providerCoords && request.status !== 'in_progress' ? (
           <Text style={styles.statusDetail}>
-            Tu auxilio está {formatDistance(distanceKm(providerCoords, request))}.
+            Tu auxilio está {formatDistance(route?.km ?? distanceKm(providerCoords, request))}
+            {route?.minutes ? ` y llega en unos ${route.minutes} min` : ''}.
           </Text>
         ) : null}
         {request.status === 'completed' && accepted ? (
@@ -168,7 +209,7 @@ export default function DriverRequest() {
         ) : null}
       </Card>
 
-      {!finished ? <MapView markers={markers} /> : null}
+      {!finished ? <MapView markers={markers} route={route} /> : null}
 
       {error ? <ErrorText>{error}</ErrorText> : null}
       {failed ? <ErrorText>Sin conexión. Mostrando la última información.</ErrorText> : null}
@@ -239,8 +280,16 @@ export default function DriverRequest() {
         confirmCancel ? (
           <Card>
             <Text style={styles.statusDetail}>¿Seguro que quieres cancelar la solicitud?</Text>
-            <Button label="Sí, cancelar" onPress={() => void cancel()} loading={busy === 'cancel'} />
-            <Button label="No, continuar" variant="secondary" onPress={() => setConfirmCancel(false)} />
+            <Button
+              label="Sí, cancelar"
+              onPress={() => void cancel()}
+              loading={busy === 'cancel'}
+            />
+            <Button
+              label="No, continuar"
+              variant="secondary"
+              onPress={() => setConfirmCancel(false)}
+            />
           </Card>
         ) : (
           <Button
