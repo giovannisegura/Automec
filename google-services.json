@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "431915093407",
+    "project_id": "automec-7a47f",
+    "storage_bucket": "automec-7a47f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:431915093407:android:2ccd0092e158f6f65941aa",
+        "android_client_info": {
+          "package_name": "pe.automec.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAi9Kg4sjoNE_OTR7VKsoLcHhvcGpmZxH8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
