@@ -54,8 +54,8 @@ export default function AdminHome() {
   const { data, failed, refresh } = usePolling(async () => {
     const providers = unwrap(await supabase.rpc('admin_list_providers')) as AdminProvider[];
     const documents = unwrap(
-      await supabase.from('provider_documents').select('provider_id, doc_type, path'),
-    ) as { provider_id: string; doc_type: string; path: string }[];
+      await supabase.from('provider_documents').select('*'),
+    ) as { provider_id: string; doc_type: string; path: string; status?: string }[];
     return { providers, documents };
   }, 15000);
 
@@ -93,6 +93,18 @@ export default function AdminHome() {
       .then(({ error: failure }) => {
         setBusy('');
         if (failure) setError('No se pudo descartar el documento. Inténtalo de nuevo.');
+        refresh();
+      });
+  };
+
+  const approveDocument = (ownerId: string, docType: string) => {
+    setBusy(ownerId + docType);
+    setError('');
+    supabase
+      .rpc('admin_approve_document', { owner: ownerId, doc: docType })
+      .then(({ error: failure }) => {
+        setBusy('');
+        if (failure) setError('No se pudo aprobar el documento. Inténtalo de nuevo.');
         refresh();
       });
   };
@@ -148,7 +160,19 @@ export default function AdminHome() {
                   .filter((document) => document.provider_id === provider.id)
                   .map((document) => (
                     <View key={document.doc_type} style={styles.document}>
-                      <Text style={styles.documentName}>✓ {docLabel(document.doc_type)}</Text>
+                      <Text
+                        style={[styles.documentName, document.status === 'review' && styles.review]}>
+                        {document.status === 'review' ? '⏳ En revisión: ' : '✓ '}
+                        {docLabel(document.doc_type)}
+                      </Text>
+                      {document.status === 'review' ? (
+                        <Button
+                          label="Aprobar documento"
+                          loading={busy === provider.id + document.doc_type}
+                          disabled={busy !== ''}
+                          onPress={() => approveDocument(provider.id, document.doc_type)}
+                        />
+                      ) : null}
                       <View style={styles.documentActions}>
                         <View style={styles.action}>
                           <Button
@@ -221,6 +245,7 @@ const styles = StyleSheet.create({
   person: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   document: { gap: Spacing.xs },
   documentName: { fontSize: 15, fontWeight: '700', color: Colors.success },
+  review: { color: Colors.warning },
   documentActions: { flexDirection: 'row', gap: Spacing.sm },
   action: { flex: 1 },
 });

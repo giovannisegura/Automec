@@ -73,6 +73,7 @@ export default function ProviderRequest() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paidWith, setPaidWith] = useState<PayMethod>('cash');
+  const [code, setCode] = useState('');
 
   const { data, failed, refresh } = usePolling(async (): Promise<Loaded> => {
     const result = await supabase.from('service_requests').select('*').eq('id', id).maybeSingle();
@@ -209,6 +210,29 @@ export default function ProviderRequest() {
         insertError.code === '23505'
           ? 'Ya enviaste una oferta para esta solicitud.'
           : 'No se pudo enviar la oferta. Puede que la solicitud ya no esté abierta.',
+      );
+    }
+    refresh();
+  }
+
+  // Llegué: se confirma con el código que me dice el chofer (o declaro que no lo tiene).
+  async function arrive(withCode: boolean) {
+    if (withCode && code.length !== 4) {
+      setError('Pídele al chofer su código de 4 números y escríbelo.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { error: rpcError } = await supabase.rpc(
+      'start_work',
+      withCode ? { request: id, arrival_code: code } : { request: id },
+    );
+    setBusy(false);
+    if (rpcError) {
+      setError(
+        rpcError.message.includes('CODIGO_INCORRECTO')
+          ? 'Ese código no coincide. Pídeselo de nuevo al chofer.'
+          : 'No se pudo actualizar el estado. Puede que el chofer haya cancelado.',
       );
     }
     refresh();
@@ -383,7 +407,24 @@ export default function ProviderRequest() {
         </Card>
       ) : null}
 
-      {nextStep ? (
+      {nextStep?.status === 'in_progress' ? (
+        <>
+          <Field
+            label="Código de llegada (te lo dice el chofer)"
+            value={code}
+            onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, 4))}
+            keyboardType="number-pad"
+            placeholder="4 números"
+          />
+          <Button label={nextStep.label} onPress={() => void arrive(true)} loading={busy} />
+          <Button
+            label="El chofer no tiene su código"
+            variant="secondary"
+            disabled={busy}
+            onPress={() => void arrive(false)}
+          />
+        </>
+      ) : nextStep ? (
         <Button
           label={nextStep.label}
           onPress={() => void advance(nextStep.status)}

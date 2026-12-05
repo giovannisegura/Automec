@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -20,6 +21,8 @@ import { getCurrentCoords } from '@/lib/location';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import type { Coords } from '@/lib/types';
+
+const VEHICLE_KEY = 'automec.vehiculo';
 
 type LocationState =
   | { kind: 'loading' }
@@ -56,6 +59,19 @@ export default function NewRequest() {
       cancelled = true;
     };
   }, [attempt]);
+
+  // Recuerda el vehículo de la última vez para no escribirlo de nuevo.
+  useEffect(() => {
+    let cancelled = false;
+    AsyncStorage.getItem(VEHICLE_KEY)
+      .then((saved) => {
+        if (saved && !cancelled) setVehicle((current) => current || saved);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (!services && !failed) return <LoadingScreen />;
   const service = services?.find((item) => item.id === serviceId);
@@ -115,6 +131,7 @@ export default function NewRequest() {
       );
       return;
     }
+    if (vehicle.trim()) void AsyncStorage.setItem(VEHICLE_KEY, vehicle.trim()).catch(() => undefined);
     router.replace({ pathname: '/driver/request/[id]', params: { id: data.id as string } });
   }
 

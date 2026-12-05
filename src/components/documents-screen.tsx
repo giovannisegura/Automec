@@ -18,7 +18,10 @@ import { checkDocument } from '@/lib/doc-check';
 import { unwrap, usePolling } from '@/lib/polling';
 import { supabase } from '@/lib/supabase';
 
-type Row = { doc_type: string; path: string };
+type Row = { doc_type: string; path: string; status?: string };
+type Asset = { uri: string; mimeType?: string | null };
+/** Foto que el teléfono no pudo comprobar, a la espera de que la persona decida. */
+type Doubt = { type: DocType; asset: Asset; message: string };
 
 /** Pantalla "Mis documentos", igual para quien pide ayuda y para quien la ofrece. */
 export function DocumentsScreen({ owner }: { owner: DocOwner }) {
@@ -27,12 +30,13 @@ export function DocumentsScreen({ owner }: { owner: DocOwner }) {
   const userId = session?.user.id ?? '';
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [doubt, setDoubt] = useState<Doubt | null>(null);
 
   const { data, failed, refresh } = usePolling(async () => {
     const documents = unwrap(
       await supabase
         .from(owner === 'driver' ? 'driver_documents' : 'provider_documents')
-        .select('doc_type, path')
+        .select('*')
         .eq(owner === 'driver' ? 'driver_id' : 'provider_id', userId),
     ) as Row[];
     return { documents };
@@ -51,7 +55,7 @@ export function DocumentsScreen({ owner }: { owner: DocOwner }) {
 
   async function pick(type: DocType, source: 'camera' | 'library') {
     setError('');
-    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5 };
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
     let result: ImagePicker.ImagePickerResult;
     if (source === 'camera') {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -67,20 +71,30 @@ export function DocumentsScreen({ owner }: { owner: DocOwner }) {
     if (!asset) return;
 
     setBusy(type);
+    setDoubt(null);
     // Antes de subirla, el teléfono lee la foto y comprueba que sea ese documento.
     const check = await checkDocument(type, asset.uri);
     if (check !== 'ok') {
       const name = docLabel(type);
-      setError(
-        check === 'unreadable'
-          ? `No se puede leer la foto de "${name}". Tómala de nuevo con buena luz, sin reflejos y con el documento completo.`
-          : `Esa foto no parece ser "${name}". Revisa que sea el documento correcto y que se lea bien.`,
-      );
+      setDoubt({
+        type,
+        asset,
+        message:
+          check === 'unreadable'
+            ? `No pudimos leer la foto de "${name}". Tómala de nuevo con buena luz, sin reflejos y con el documento completo.`
+            : `Esa foto no parece ser "${name}". Revisa que sea el documento correcto y que se lea bien.`,
+      });
       setBusy('');
       return;
     }
+    await send(type, asset, false);
+  }
+
+  async function send(type: DocType, asset: Asset, needsReview: boolean) {
+    setBusy(type);
+    setDoubt(null);
     try {
-      await uploadDocument(userId, type, asset, owner);
+      await uploadDocument(userId, type, asset, owner, needsReview);
     } catch (reason) {
       setError(
         reason instanceof Error && reason.message === 'FORMATO'
@@ -101,7 +115,10 @@ export function DocumentsScreen({ owner }: { owner: DocOwner }) {
   }
 
   const uploaded = new Map(data.documents.map((row) => [row.doc_type, row.path]));
-  const count = docs.filter((spec) => uploaded.has(spec.type)).length;
+  const inReview = new Set(
+    data.documents.filter((row) => row.status === 'review').map((row) => row.doc_type),
+  );
+  const count = docs.filter((spec) => uploaded.has(spec.type) && !inReview.has(spec.type)).length;
 
   return (
     <Screen>
@@ -129,11 +146,34 @@ export function DocumentsScreen({ owner }: { owner: DocOwner }) {
           <Card key={spec.type}>
             <View style={styles.header}>
               <Text style={styles.name}>{spec.label}</Text>
-              <Text style={[styles.badge, path ? styles.done : null]}>
-                {path ? '✓ Subido' : 'Sin subir'}
+              <Text
+                style={[
+                  styles.badge,
+                  inReview.has(spec.type) ? styles.review : path ? styles.done : null,
+                ]}>
+                {inReview.has(spec.type) ? 'En revisión' : path ? '✓ Subido' : 'Sin subir'}
               </Text>
             </View>
-            <Text style={styles.hint}>{spec.hint}</Text>
+            <Text style={styles.hint}>
+              {inReview.has(spec.type)
+                ? 'Lo revisaremos a mano. Cuando lo aprobemos tendrás el check.'
+                : spec.hint}
+            </Text>
+            {doubt?.type === spec.type ? (
+              <View style={styles.doubt}>
+                <Text style={styles.doubtText}>{doubt.message}</Text>
+                <Text style={styles.hint}>
+                  ¿Es el documento correcto y tu teléfono no logra leerlo? Envíalo para que lo
+                  revisemos a mano: el check aparecerá cuando lo aprobemos.
+                </Text>
+                <Button
+                  label="Enviar a revisión manual"
+                  variant="secondary"
+                  disabled={busy !== ''}
+                  onPress={() => void send(doubt.type, doubt.asset, true)}
+                />
+              </View>
+            ) : null}
             {Platform.OS !== 'web' ? (
               <Button
                 label={path ? 'Tomar otra foto' : 'Tomar foto'}
@@ -171,5 +211,8 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   done: { color: Colors.success },
+  review: { color: Colors.warning },
+  doubt: { gap: Spacing.sm, padding: 12, borderRadius: 14, backgroundColor: Colors.primarySoft },
+  doubtText: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: Colors.danger },
   hint: { fontSize: 14, lineHeight: 20, color: Colors.textSecondary },
 });

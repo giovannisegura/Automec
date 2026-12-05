@@ -13,10 +13,33 @@ type Props = {
   failed: boolean;
   onRetry: () => void;
   onOpen: (requestId: string) => void;
+  /** Muestra arriba cuánto se cobró este mes (para el proveedor). */
+  showEarnings?: boolean;
 };
 
+/** Resumen de lo cobrado por el proveedor: este mes y en total. */
+function Earnings({ items }: { items: HistoryItem[] }) {
+  const done = items.filter((item) => item.request.status === 'completed');
+  const now = new Date();
+  const month = done.filter((item) => {
+    const date = new Date(item.request.created_at);
+    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+  });
+  const sum = (list: HistoryItem[]) => list.reduce((total, item) => total + Number(item.amount ?? 0), 0);
+  return (
+    <Card highlight>
+      <Text style={styles.earningsLabel}>Cobrado este mes</Text>
+      <Text style={styles.earnings}>{formatSoles(sum(month))}</Text>
+      <Text style={styles.text}>
+        {month.length === 1 ? '1 servicio' : `${month.length} servicios`} este mes · {formatSoles(sum(done))} en{' '}
+        {done.length === 1 ? '1 servicio' : `${done.length} servicios`} en total
+      </Text>
+    </Card>
+  );
+}
+
 /** Lista de servicios terminados, compartida por chofer y proveedor. */
-export function HistoryList({ items, failed, onRetry, onOpen }: Props) {
+export function HistoryList({ items, failed, onRetry, onOpen, showEarnings }: Props) {
   const { services } = useServiceTypes();
   if (!items && !failed) return <LoadingScreen />;
 
@@ -31,6 +54,8 @@ export function HistoryList({ items, failed, onRetry, onOpen }: Props) {
           <Button label="Reintentar" onPress={onRetry} />
         </>
       ) : null}
+
+      {showEarnings && items && items.length > 0 ? <Earnings items={items} /> : null}
 
       {items?.length === 0 ? (
         <Card>
@@ -69,6 +94,8 @@ export function HistoryList({ items, failed, onRetry, onOpen }: Props) {
 }
 
 const styles = StyleSheet.create({
+  earningsLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase', color: Colors.textSecondary },
+  earnings: { fontSize: 36, fontWeight: '800', color: Colors.primary },
   item: {
     padding: Spacing.md,
     borderRadius: 12,

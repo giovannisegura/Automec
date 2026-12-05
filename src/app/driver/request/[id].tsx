@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Share, StyleSheet, Text, View } from 'react-native';
 
 import {
   BackLink,
@@ -106,6 +106,17 @@ export default function DriverRequest() {
     const tracking = ['accepted', 'en_route', 'in_progress'].includes(request.status);
     const providerCoords = (accepted && tracking && positions.get(accepted.provider_id)) || null;
 
+    // Código que le diré a quien llegue, para confirmar que es la persona correcta.
+    let code = '';
+    if (request.status === 'accepted' || request.status === 'en_route') {
+      const result = await supabase
+        .from('request_codes')
+        .select('code')
+        .eq('request_id', id)
+        .maybeSingle();
+      code = (result.data as { code: string } | null)?.code ?? '';
+    }
+
     let myStars: number | null = null;
     if (request.status === 'completed') {
       const rating = await supabase
@@ -128,6 +139,7 @@ export default function DriverRequest() {
       contact,
       providerCoords,
       myStars,
+      code,
     };
   });
 
@@ -158,6 +170,7 @@ export default function DriverRequest() {
     contact,
     providerCoords,
     myStars,
+    code,
   } = data;
   const service = services?.find((item) => item.id === request.service_type_id);
   const pending = offers.filter((offer) => offer.status === 'pending');
@@ -203,6 +216,19 @@ export default function DriverRequest() {
     setBusy(null);
     if (rpcError) setError('No se pudo aceptar la oferta. Puede que ya no esté disponible.');
     refresh();
+  }
+
+  // Avisa a un familiar o amigo quién viene y dónde estoy.
+  function share() {
+    if (!accepted) return;
+    const lines = [
+      'Pedí un auxilio vial por Automec.',
+      `Me atiende: ${names.get(accepted.provider_id) || 'un proveedor'}${contact?.full_name ? ` (${contact.full_name})` : ''}`,
+      contact?.phone ? `Su celular: ${contact.phone}` : '',
+      `Estoy aquí: https://www.google.com/maps?q=${request.lat},${request.lng}`,
+      request.address ? `Referencia: ${request.address}` : '',
+    ];
+    void Share.share({ message: lines.filter(Boolean).join('\n') }).catch(() => undefined);
   }
 
   async function cancel() {
@@ -280,6 +306,21 @@ export default function DriverRequest() {
             />
           ) : null}
         </Card>
+      ) : null}
+
+      {code ? (
+        <Card highlight>
+          <Text style={styles.codeLabel}>Tu código de llegada</Text>
+          <Text style={styles.code}>{code.split('').join(' ')}</Text>
+          <Text style={styles.statusDetail}>
+            Díselo a quien llegue solo cuando lo tengas enfrente y sea la persona de la foto. Así
+            confirmas que es quien aceptaste.
+          </Text>
+        </Card>
+      ) : null}
+
+      {accepted && !finished ? (
+        <Button label="Compartir con un familiar" variant="secondary" onPress={share} />
       ) : null}
 
       {accepted && request.status !== 'cancelled' ? (
@@ -363,6 +404,8 @@ export default function DriverRequest() {
 }
 
 const styles = StyleSheet.create({
+  codeLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase', color: Colors.textSecondary },
+  code: { fontSize: 44, fontWeight: '800', letterSpacing: 4, color: Colors.primary },
   badge: {
     alignSelf: 'flex-start',
     paddingHorizontal: 10,

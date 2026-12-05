@@ -57,6 +57,8 @@ export async function uploadDocument(
   type: DocType,
   asset: { uri: string; mimeType?: string | null },
   owner: DocOwner = 'provider',
+  /** El teléfono no pudo comprobar la foto: queda sin check hasta que el administrador la apruebe. */
+  needsReview = false,
 ) {
   const contentType = asset.mimeType ?? 'image/jpeg';
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) {
@@ -70,7 +72,7 @@ export async function uploadDocument(
   if (uploaded.error) throw uploaded.error;
   const saved = await supabase.rpc(
     owner === 'driver' ? 'save_driver_document' : 'save_provider_document',
-    { doc: type, file_path: path },
+    needsReview ? { doc: type, file_path: path, needs_review: true } : { doc: type, file_path: path },
   );
   if (saved.error) throw saved.error;
 }

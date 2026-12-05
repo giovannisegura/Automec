@@ -27,7 +27,7 @@ export default function ProviderHistory() {
         )
         .in('status', ['completed', 'cancelled'])
         .order('created_at', { ascending: false })
-        .limit(30),
+        .limit(200),
     ) as ServiceRequest[];
     return requests.map((request) => ({
       request,
@@ -39,6 +39,7 @@ export default function ProviderHistory() {
     <HistoryList
       items={data}
       failed={failed}
+      showEarnings
       onRetry={refresh}
       onOpen={(id) => router.push({ pathname: '/provider/request/[id]', params: { id } })}
     />
