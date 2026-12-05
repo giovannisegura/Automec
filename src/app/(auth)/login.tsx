@@ -1,12 +1,36 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Brand, Button, ErrorText, Field, Screen, Subtitle, Title } from '@/components/ui';
+import { Brand, Button, Card, ErrorText, Field, Screen, Subtitle, Title } from '@/components/ui';
 import { OPERATOR } from '@/constants/legal';
-import { Colors } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { authErrorMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
+
+/** Qué es Automec, en pocas palabras, para quien llega por primera vez. */
+const REASONS = [
+  {
+    icon: '🚗',
+    title: '¿Te quedaste botado?',
+    text: 'Pide grúa, mecánico, cerrajero, batería, llanta o combustible desde donde estés.',
+  },
+  {
+    icon: '💬',
+    title: 'Tú eliges',
+    text: 'Recibes ofertas con precio y tiempo de llegada, y aceptas la que más te convenga.',
+  },
+  {
+    icon: '🛡️',
+    title: 'Con seguridad',
+    text: 'Ves la foto, la calificación y los documentos de quien te atiende, y sigues su llegada en el mapa.',
+  },
+  {
+    icon: '🔧',
+    title: '¿Ofreces auxilio vial?',
+    text: 'Regístrate gratis como proveedor y recibe clientes cerca de ti.',
+  },
+];
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -66,13 +90,45 @@ export default function Login() {
         ¿No tienes cuenta? Regístrate
       </Link>
 
-      <Text style={styles.credit}>Una aplicación de {OPERATOR.brand}</Text>
+      <Card>
+        <Text style={styles.heading}>¿Qué es Automec?</Text>
+        {REASONS.map((reason) => (
+          <View key={reason.title} style={styles.reason}>
+            <View style={styles.iconBadge}>
+              <Text style={styles.icon}>{reason.icon}</Text>
+            </View>
+            <View style={styles.reasonText}>
+              <Text style={styles.reasonTitle}>{reason.title}</Text>
+              <Text style={styles.reasonDetail}>{reason.text}</Text>
+            </View>
+          </View>
+        ))}
+      </Card>
+
+      <Text style={styles.mission}>
+        Automec es desarrollada en el Perú por {OPERATOR.brand}. Nuestro objetivo es simple: que
+        nadie se quede solo en la pista.
+      </Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  credit: { fontSize: 13, color: Colors.textSecondary, textAlign: 'center' },
+  heading: { fontSize: 19, fontWeight: '800', color: Colors.text },
+  reason: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  iconBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.primarySoft,
+  },
+  icon: { fontSize: 24 },
+  reasonText: { flex: 1, gap: 2 },
+  reasonTitle: { fontSize: 16, fontWeight: '800', color: Colors.text },
+  reasonDetail: { fontSize: 14, lineHeight: 20, color: Colors.textSecondary },
+  mission: { fontSize: 14, lineHeight: 20, color: Colors.textSecondary, textAlign: 'center' },
   linkMuted: { fontSize: 15, fontWeight: '600', color: Colors.textSecondary, textAlign: 'center', padding: 4 },
   link: { fontSize: 16, fontWeight: '600', color: Colors.primary, textAlign: 'center', padding: 8 },
 });
