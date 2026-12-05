@@ -107,6 +107,44 @@ grant insert (declaration) on public.service_requests to authenticated;
 grant insert (declaration) on public.offers to authenticated;
 
 -- ---------------------------------------------------------------------------
+-- Comisión: los primeros 3 meses de cada proveedor son gratis
+-- ---------------------------------------------------------------------------
+create or replace function public.record_commission()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  offer public.offers;
+  rate numeric;
+  due numeric;
+  joined timestamptz;
+begin
+  select * into offer from public.offers o where o.id = new.accepted_offer_id;
+  if offer.id is null then
+    return new;
+  end if;
+  select s.commission_percent into rate from public.app_settings s;
+  select p.created_at into joined from public.profiles p where p.id = offer.provider_id;
+  -- Dentro de sus primeros 3 meses no se cobra nada.
+  if joined is not null and joined > now() - interval '3 months' then
+    rate := 0;
+  end if;
+  rate := coalesce(rate, 0);
+  due := round(offer.amount * rate / 100, 2);
+  insert into public.commissions (request_id, provider_id, amount, percent, fee, status, paid_at)
+  values (
+    new.id, offer.provider_id, offer.amount, rate, due,
+    case when due = 0 then 'paid' else 'pending' end,
+    case when due = 0 then now() end
+  )
+  on conflict (request_id) do nothing;
+  return new;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
 -- Servicios: se aclara el alcance de combustible y de gas
 -- ---------------------------------------------------------------------------
 update public.service_types

@@ -28,7 +28,9 @@ export default function ProviderPayments() {
         .eq('provider_id', userId)
         .eq('status', 'pending'),
     ) as Commission[];
-    return { methods: provider.pay_methods, commissions, settings: await loadSettings() };
+    const me = await supabase.from('profiles').select('created_at').eq('id', userId).maybeSingle();
+    const joined = (me.data as { created_at?: string } | null)?.created_at ?? null;
+    return { methods: provider.pay_methods, commissions, settings: await loadSettings(), joined };
   }, 20000);
 
   if (!data) {
@@ -42,7 +44,11 @@ export default function ProviderPayments() {
     );
   }
 
-  const { methods, commissions, settings } = data;
+  const { methods, commissions, settings, joined } = data;
+  // Los primeros 3 meses desde el registro no se cobra comisión.
+  const freeUntil = joined ? new Date(joined) : null;
+  if (freeUntil) freeUntil.setMonth(freeUntil.getMonth() + 3);
+  const free = freeUntil !== null && freeUntil.getTime() > Date.now();
   const debt = commissions.reduce((sum, item) => sum + Number(item.fee), 0);
 
   async function toggle(id: PayMethod) {
@@ -82,11 +88,20 @@ export default function ProviderPayments() {
 
       <Card highlight={debt > 0}>
         <Text style={styles.heading}>Comisión de Automec</Text>
+        {free && freeUntil ? (
+          <Text style={styles.text}>
+            🎁 Tus primeros 3 meses son gratis: hasta el {freeUntil.toLocaleDateString('es-PE')} no
+            pagas comisión. Todo lo que cobras es para ti.
+          </Text>
+        ) : null}
         {settings.commission_percent === 0 && debt === 0 ? (
           <Text style={styles.text}>
-            Por ahora Automec no cobra comisión: todo lo que cobras es para ti. Si esto cambia, te
-            avisaremos antes.
+            {free
+              ? 'Después, Automec cobrará una comisión por cada servicio terminado. Te avisaremos el porcentaje aquí antes de aplicarlo.'
+              : 'Por ahora Automec no cobra comisión: todo lo que cobras es para ti. Te avisaremos aquí antes de aplicarla.'}
           </Text>
+        ) : (free && debt === 0) ? (
+          <Detail label="Comisión después del periodo gratis" value={`${settings.commission_percent} % por servicio`} />
         ) : (
           <>
             <Detail label="Comisión por servicio" value={`${settings.commission_percent} %`} />
