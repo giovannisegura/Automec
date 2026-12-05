@@ -7,8 +7,8 @@
  * Al cambiar un texto, cambia también su versión: la app volverá a pedir la
  * aceptación a todas las personas la próxima vez que entren.
  */
-export const TERMS_VERSION = '2026-12-05';
-export const PRIVACY_VERSION = '2026-12-05';
+export const TERMS_VERSION = '2026-12-06';
+export const PRIVACY_VERSION = '2026-12-06';
 
 /** Datos de quien opera Automec, según su ficha RUC. */
 export const OPERATOR = {
@@ -59,7 +59,8 @@ export const TERMS: LegalSection[] = [
       'El precio lo fija cada proveedor en su oferta. El pago se realiza directamente entre el chofer y el proveedor, en efectivo o por los medios que el proveedor indique aceptar (por ejemplo, Yape o Plin). Automec no recibe, custodia ni transfiere ese dinero.',
       'Por ahora el uso de Automec es gratuito. Automec podrá cobrar a los proveedores una comisión por cada servicio terminado; antes de aplicarla la informará en la aplicación, indicando el porcentaje. La comisión nunca se cobra al chofer por encima del precio ofertado.',
       'Si en el futuro se habilita el pago con tarjeta dentro de la aplicación, será procesado por una pasarela de pagos autorizada y se informarán sus condiciones antes de usarlo.',
-      'Cualquier cobro adicional al monto ofertado debe ser acordado expresamente por el chofer antes de que se realice el trabajo.',
+      'Cualquier cobro adicional al monto ofertado debe ser acordado expresamente por el chofer antes de que se realice el trabajo. Si al revisar el vehículo el trabajo resulta distinto, el proveedor puede proponer un precio nuevo en la aplicación; solo vale si el chofer lo acepta allí.',
+      'El precio referencial que muestra la aplicación es solo informativo: se calcula con servicios ya realizados y no obliga a nadie.',
       'La emisión del comprobante de pago que corresponda es obligación del proveedor.',
     ],
   },
@@ -106,6 +107,8 @@ export const TERMS: LegalSection[] = [
     title: '11. Cancelaciones',
     paragraphs: [
       'El chofer puede cancelar su solicitud mientras el trabajo no haya empezado. Si el proveedor ya se desplazó, las partes pueden acordar entre ellas una compensación por ese desplazamiento.',
+      'Si el proveedor elegido no puede llegar, debe indicarlo en la aplicación: la solicitud vuelve a abrirse para que el chofer elija otra oferta. Hacerlo de forma repetida puede llevar al cierre de la cuenta.',
+      'Las solicitudes no quedan abiertas indefinidamente: se cierran solas si pasan 3 horas sin que el chofer elija una oferta, o 12 horas sin que un servicio aceptado avance.',
     ],
   },
   {
@@ -141,9 +144,11 @@ export const PRIVACY: LegalSection[] = [
     paragraphs: [
       'Datos de registro: nombre, número de celular, correo electrónico y, si eres proveedor, el nombre de tu negocio y los servicios que ofreces.',
       'Ubicación: la posición del chofer al pedir un servicio, y la posición del proveedor mientras tiene la aplicación abierta y está disponible o atendiendo un servicio.',
-      'Datos del servicio: referencia del lugar, descripción del problema, datos del vehículo, ofertas, montos, estados del servicio y calificaciones.',
+      'Datos del servicio: referencia del lugar, descripción del problema, respuestas propias de cada servicio (por ejemplo, el destino de una grúa), datos del vehículo, ofertas, montos, estados del servicio y calificaciones.',
+      'Foto del problema: si decides tomarla al pedir un servicio. Evita que aparezcan personas o datos que no quieras mostrar.',
+      'Mensajes que intercambias con la otra parte dentro de la aplicación durante un servicio.',
       'Foto de perfil: una foto de tu rostro, obligatoria para pedir u ofrecer servicios.',
-      'Documentos que decidas subir (son voluntarios): imágenes de tu DNI, licencia de conducir, tarjeta de propiedad, SOAT, foto del vehículo o ficha RUC.',
+      'Documentos que decidas subir (son voluntarios): imágenes de tu DNI, licencia de conducir, tarjeta de propiedad, SOAT, foto del vehículo, ficha RUC, certificado de antecedentes, revisión técnica o foto del taller.',
       'Datos de pago: la forma de pago usada en cada servicio (efectivo, Yape o Plin), el monto y, en el caso de los proveedores, la comisión que corresponda. No recogemos datos de tarjetas ni de cuentas bancarias de los usuarios.',
       'Identificador de tu teléfono para enviarte notificaciones sobre tus servicios.',
     ],
@@ -160,7 +165,7 @@ export const PRIVACY: LegalSection[] = [
   {
     title: '4. Con quién se comparten',
     paragraphs: [
-      'Con la otra parte del servicio: el proveedor ve la ubicación y los datos de la solicitud, así como la foto del chofer y los checks de sus documentos; el chofer ve el nombre del negocio, su foto, los checks de sus documentos, su calificación y su distancia. El nombre y el celular de cada uno solo se muestran al otro cuando la oferta ha sido aceptada.',
+      'Con la otra parte del servicio: el proveedor ve la ubicación y los datos de la solicitud, así como la foto del chofer y los checks de sus documentos; el chofer ve el nombre del negocio, su foto, los checks de sus documentos, su calificación, las opiniones escritas por otros choferes (sin indicar quién las escribió) y su distancia. La foto del problema la ven los proveedores que pueden ofertar en esa solicitud. Los mensajes solo los ven el chofer y el proveedor elegido, y el equipo de Automec si se presenta un reporte o reclamo. El nombre y el celular de cada uno solo se muestran al otro cuando la oferta ha sido aceptada.',
       'Las imágenes de tus documentos no se muestran nunca a otros usuarios: solo las ve el equipo de Automec encargado de la revisión. Los demás solo ven el check que indica que presentaste ese documento.',
       'Con los proveedores tecnológicos que alojan y operan la plataforma, que actúan como encargados de tratamiento siguiendo nuestras instrucciones.',
       'Con las autoridades, cuando la ley lo exija.',

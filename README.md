@@ -43,6 +43,7 @@ y el chofer elige.
    - `0009_notificaciones.sql`
    - `0010_reportes_y_reputacion_del_chofer.sql`
    - `0011_revision_manual_y_codigo_de_llegada.sql`
+   - `0012_servicios_a_medida_chat_y_mas.sql`
 3. Mientras desarrollamos, desactiva la confirmación por correo:
    **Authentication → Sign In / Providers → Email → Confirm email** (apagado).
 

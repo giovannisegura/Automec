@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Choice } from '@/components/choice';
 import { BackLink, Button, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -28,7 +29,7 @@ export default function ProviderServices() {
     void Promise.all([
       supabase
         .from('providers')
-        .select('id, business_name, verification_status, is_available')
+        .select('id, business_name, verification_status, is_available, radius_km')
         .eq('id', userId)
         .maybeSingle(),
       supabase.from('provider_services').select('service_type_id').eq('provider_id', userId),
@@ -47,6 +48,18 @@ export default function ProviderServices() {
       cancelled = true;
     };
   }, [userId, attempt]);
+
+  async function setRadius(value: string) {
+    if (!userId) return;
+    const km = value === 'all' ? null : Number(value);
+    setError(null);
+    const { error: saveError } = await supabase.from('providers').update({ radius_km: km }).eq('id', userId);
+    if (saveError) {
+      setError('No se pudo guardar el cambio. Inténtalo de nuevo.');
+      return;
+    }
+    setProvider((current) => (current ? { ...current, radius_km: km } : current));
+  }
 
   async function toggle(serviceId: string) {
     if (!userId || saving) return;
@@ -119,6 +132,23 @@ export default function ProviderServices() {
               );
             })}
           </View>
+
+          <Subtitle>¿Hasta qué distancia atiendes?</Subtitle>
+          <Choice
+            options={[
+              { id: 'all', label: 'Sin límite' },
+              { id: '5', label: '5 km' },
+              { id: '10', label: '10 km' },
+              { id: '20', label: '20 km' },
+              { id: '50', label: '50 km' },
+            ]}
+            selected={[provider.radius_km ? String(provider.radius_km) : 'all']}
+            onToggle={(value) => void setRadius(value)}
+          />
+          <Text style={styles.rowDetail}>
+            Solo te avisaremos de solicitudes dentro de esa distancia, medida desde donde estés con la
+            app abierta.
+          </Text>
         </>
       ) : null}
 

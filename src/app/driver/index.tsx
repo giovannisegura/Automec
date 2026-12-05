@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
@@ -29,6 +30,11 @@ export default function DriverHome() {
     if (error) throw error;
     return { request: (data[0] as ActiveRequest | undefined) ?? null };
   });
+
+  // Al abrir la app se cierran las solicitudes que ya vencieron.
+  useEffect(() => {
+    void supabase.rpc('expire_stale_requests').then(() => undefined, () => undefined);
+  }, []);
 
   if ((!services && !failed) || (!active.data && !active.failed)) return <LoadingScreen />;
 

@@ -31,6 +31,13 @@ async function register() {
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#E11D2E',
     });
+    // Las solicitudes nuevas vibran más largo, para que se noten en un taller o en la pista.
+    await Notifications.setNotificationChannelAsync('solicitudes', {
+      name: 'Solicitudes nuevas',
+      importance: AndroidImportance.MAX,
+      vibrationPattern: [0, 700, 300, 700, 300, 700],
+      lightColor: '#E11D2E',
+    });
   }
   let permission = await Notifications.getPermissionsAsync();
   if (!permission.granted && permission.canAskAgain) {

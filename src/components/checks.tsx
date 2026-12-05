@@ -1,9 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
-import { CHECKS } from '@/lib/documents';
+import { CHECKS, type Check } from '@/lib/documents';
 
-type Props = { docTypes: string[]; checks?: typeof CHECKS };
+type Props = { docTypes: string[]; checks?: Check[] };
 
 /**
  * Qué documentos presentó una persona. Se muestran solo como checks:

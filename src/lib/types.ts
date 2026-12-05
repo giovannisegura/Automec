@@ -25,6 +25,8 @@ export type Provider = {
   doc_types: string[];
   /** Formas de pago que acepta: 'cash', 'yape', 'plin'. */
   pay_methods: string[];
+  /** Hasta cuántos km atiende; null = sin límite. */
+  radius_km?: number | null;
 };
 
 export type ServiceType = {
@@ -56,6 +58,15 @@ export type ServiceRequest = {
   accepted_offer_id: string | null;
   /** Con qué se pagó: lo anota el proveedor al terminar. */
   payment_method: string | null;
+  /** Respuestas propias del servicio (destino de la grúa, tipo de combustible...). */
+  details: { label: string; value: string }[] | null;
+  /** Foto del problema, si el chofer tomó una. */
+  photo_path: string | null;
+  /** Se cerró sola porque nadie la atendió a tiempo. */
+  expired: boolean;
+  /** Cambio de precio propuesto por el proveedor, a la espera del chofer. */
+  proposed_amount: number | null;
+  proposed_reason: string;
   created_at: string;
 };
 

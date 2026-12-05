@@ -15,15 +15,16 @@ import {
 } from '@/components/ui';
 import { KeepAwake } from '@/components/keep-awake';
 import { Avatar } from '@/components/avatar';
+import { Chat } from '@/components/chat';
 import { DocChecks } from '@/components/checks';
 import { Choice } from '@/components/choice';
 import { MapView } from '@/components/map-view';
 import { RatingCard, ratingSummary } from '@/components/rating';
+import { RequestDetails } from '@/components/request-details';
 import { SafetyCard } from '@/components/safety';
 import { StatusSteps } from '@/components/status-steps';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { DRIVER_CHECKS } from '@/lib/documents';
 import { PAY_METHODS, payMethodLabel, type PayMethod } from '@/lib/payments';
 import {
   directionsUrl,
@@ -36,6 +37,7 @@ import {
 } from '@/lib/format';
 import type { MapMarker } from '@/lib/map-html';
 import { useRoute } from '@/lib/route';
+import { driverChecks } from '@/lib/service-forms';
 import { unwrap, usePolling } from '@/lib/polling';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
@@ -74,6 +76,10 @@ export default function ProviderRequest() {
   const [error, setError] = useState<string | null>(null);
   const [paidWith, setPaidWith] = useState<PayMethod>('cash');
   const [code, setCode] = useState('');
+  const [confirmRelease, setConfirmRelease] = useState(false);
+  const [pricing, setPricing] = useState(false);
+  const [newAmount, setNewAmount] = useState('');
+  const [reason, setReason] = useState('');
 
   const { data, failed, refresh } = usePolling(async (): Promise<Loaded> => {
     const result = await supabase.from('service_requests').select('*').eq('id', id).maybeSingle();
@@ -238,6 +244,57 @@ export default function ProviderRequest() {
     refresh();
   }
 
+  // Retiro mi oferta mientras el chofer aún no la acepta; puedo enviar otra.
+  async function withdraw() {
+    if (!myOffer) return;
+    setBusy(true);
+    setError(null);
+    const { error: rpcError } = await supabase.rpc('withdraw_offer', { offer: myOffer.id });
+    setBusy(false);
+    if (rpcError) setError('No se pudo retirar la oferta. Puede que el chofer ya la haya aceptado.');
+    refresh();
+  }
+
+  // No puedo llegar: la solicitud vuelve a abrirse para que el chofer elija a otro.
+  async function release() {
+    setBusy(true);
+    setError(null);
+    const { error: rpcError } = await supabase.rpc('provider_release', { request: id });
+    setBusy(false);
+    setConfirmRelease(false);
+    if (rpcError) setError('No se pudo liberar el trabajo. Llama al chofer para avisarle.');
+    refresh();
+  }
+
+  // Al revisar el vehículo el problema era otro: propongo un precio nuevo y el chofer decide.
+  async function proposePrice() {
+    const value = Number(newAmount.replace(',', '.'));
+    if (!Number.isFinite(value) || value <= 0 || value > 99999) {
+      setError('Escribe el precio nuevo en soles, por ejemplo 120.');
+      return;
+    }
+    if (reason.trim().length < 5) {
+      setError('Explica en pocas palabras por qué cambia el precio.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { error: rpcError } = await supabase.rpc('propose_price', {
+      request: id,
+      new_amount: Math.round(value * 100) / 100,
+      why: reason.trim(),
+    });
+    setBusy(false);
+    if (rpcError) {
+      setError('No se pudo enviar la propuesta. Inténtalo de nuevo.');
+      return;
+    }
+    setPricing(false);
+    setNewAmount('');
+    setReason('');
+    refresh();
+  }
+
   async function advance(status: RequestStatus) {
     setBusy(true);
     setError(null);
@@ -262,7 +319,9 @@ export default function ProviderRequest() {
 
       {mine ? (
         <Card highlight>
-          <Text style={styles.status}>{PROVIDER_STATUS[request.status]}</Text>
+          <Text style={styles.status}>
+            {request.expired ? 'La solicitud venció' : PROVIDER_STATUS[request.status]}
+          </Text>
           <StatusSteps status={request.status} />
           <Detail label="Monto acordado" value={formatSoles(myOffer.amount)} />
           {request.status === 'completed' ? (
@@ -275,12 +334,24 @@ export default function ProviderRequest() {
       ) : myOffer ? (
         <Card highlight>
           <Text style={styles.status}>
-            {myOffer.status === 'pending' ? 'Oferta enviada' : 'El chofer no eligió tu oferta'}
+            {myOffer.status === 'pending'
+              ? 'Oferta enviada'
+              : myOffer.status === 'withdrawn'
+                ? 'Liberaste este trabajo'
+                : 'El chofer no eligió tu oferta'}
           </Text>
           <Text style={styles.text}>
             {formatSoles(myOffer.amount)} · llegada en {myOffer.eta_minutes} min
             {myOffer.status === 'pending' ? '. Esperando la respuesta del chofer.' : ''}
           </Text>
+          {myOffer.status === 'pending' && request.status === 'open' ? (
+            <Button
+              label="Retirar mi oferta"
+              variant="secondary"
+              loading={busy}
+              onPress={() => void withdraw()}
+            />
+          ) : null}
         </Card>
       ) : null}
 
@@ -308,9 +379,6 @@ export default function ProviderRequest() {
               : ''
           }
         />
-        <Detail label="Referencia" value={request.address} />
-        <Detail label="Vehículo" value={request.vehicle} />
-        <Detail label="Qué pasó" value={request.description} />
         <Detail label="Solicitado" value={minutesAgo(request.created_at)} />
         {!finished ? (
           <Button
@@ -319,7 +387,15 @@ export default function ProviderRequest() {
             onPress={() => void Linking.openURL(directionsUrl(request))}
           />
         ) : null}
+        {mine && !finished ? (
+          <Text style={styles.note}>
+            Si sales a Google Maps, vuelve a Automec de rato en rato: tu ubicación solo se actualiza
+            para el chofer con esta pantalla abierta.
+          </Text>
+        ) : null}
       </Card>
+
+      <RequestDetails request={request} />
 
       {!mine && !finished ? (
         <Card>
@@ -334,7 +410,14 @@ export default function ProviderRequest() {
               </Text>
             </View>
           </View>
-          <DocChecks docTypes={driverDocs} checks={DRIVER_CHECKS} />
+          <DocChecks docTypes={driverDocs} checks={driverChecks(request.service_type_id)} />
+          {request.service_type_id === 'locksmith' ? (
+            <Text style={styles.warning}>
+              {driverDocs.includes('vehicle_card')
+                ? 'Tiene validada su tarjeta de propiedad. Igual pídele su DNI al llegar.'
+                : '⚠️ No tiene validada su tarjeta de propiedad. Antes de abrir el vehículo, pídele que demuestre que es suyo (tarjeta de propiedad o DNI que coincida). Si no puede, no lo abras.'}
+            </Text>
+          ) : null}
         </Card>
       ) : null}
 
@@ -346,7 +429,7 @@ export default function ProviderRequest() {
               <Detail label="Chofer" value={driver.full_name} />
             </View>
           </View>
-          {!finished ? <DocChecks docTypes={driverDocs} checks={DRIVER_CHECKS} /> : null}
+          {!finished ? <DocChecks docTypes={driverDocs} checks={driverChecks(request.service_type_id)} /> : null}
           {driver.phone && request.status !== 'completed' && request.status !== 'cancelled' ? (
             <Button
               label={`Llamar al ${driver.phone}`}
@@ -362,6 +445,10 @@ export default function ProviderRequest() {
             />
           ) : null}
         </Card>
+      ) : null}
+
+      {mine && request.status !== 'cancelled' ? (
+        <Chat requestId={request.id} userId={userId} who="chofer" active={!finished} />
       ) : null}
 
       {mine && request.status !== 'cancelled' ? (
@@ -400,6 +487,40 @@ export default function ProviderRequest() {
         <Button label="Enviar oferta" onPress={() => void sendOffer()} loading={busy} />
       ) : null}
 
+      {mine && request.status === 'in_progress' && myOffer ? (
+        request.proposed_amount ? (
+          <Card>
+            <Text style={styles.who}>Propusiste {formatSoles(request.proposed_amount)}</Text>
+            <Text style={styles.text}>Esperando que el chofer lo acepte. Mientras tanto vale el precio acordado.</Text>
+          </Card>
+        ) : pricing ? (
+          <Card>
+            <Text style={styles.who}>Proponer otro precio</Text>
+            <Text style={styles.text}>
+              Úsalo solo si al revisar el vehículo el trabajo resultó distinto. El chofer debe aceptarlo.
+            </Text>
+            <Field
+              label="Precio nuevo (S/)"
+              value={newAmount}
+              onChangeText={(text) => setNewAmount(text.replace(/[^\d.,]/g, ''))}
+              keyboardType="decimal-pad"
+              placeholder="Ej. 120"
+            />
+            <Field
+              label="¿Por qué cambia?"
+              value={reason}
+              onChangeText={(text) => setReason(text.slice(0, 300))}
+              placeholder="Ej. Además hay que cambiar el borne de la batería"
+              multiline
+            />
+            <Button label="Enviar propuesta" loading={busy} onPress={() => void proposePrice()} />
+            <Button label="Cancelar" variant="secondary" onPress={() => setPricing(false)} />
+          </Card>
+        ) : (
+          <Button label="El trabajo es distinto: proponer otro precio" variant="secondary" onPress={() => setPricing(true)} />
+        )
+      ) : null}
+
       {nextStep?.status === 'completed' && myOffer ? (
         <Card>
           <Text style={styles.who}>¿Cómo te pagó el chofer?</Text>
@@ -432,6 +553,21 @@ export default function ProviderRequest() {
           loading={busy}
         />
       ) : null}
+
+      {mine && (request.status === 'accepted' || request.status === 'en_route') ? (
+        confirmRelease ? (
+          <Card>
+            <Text style={styles.text}>
+              ¿Seguro que no puedes llegar? La solicitud volverá a abrirse para que el chofer elija a
+              otro proveedor. Hazlo solo si de verdad no puedes: queda registrado.
+            </Text>
+            <Button label="Sí, no puedo llegar" loading={busy} onPress={() => void release()} />
+            <Button label="Sí puedo, continuar" variant="secondary" onPress={() => setConfirmRelease(false)} />
+          </Card>
+        ) : (
+          <Button label="No puedo llegar" variant="secondary" onPress={() => setConfirmRelease(true)} />
+        )
+      ) : null}
     </Screen>
   );
 }
@@ -443,4 +579,6 @@ const styles = StyleSheet.create({
   rating: { fontSize: 14, fontWeight: '700', color: Colors.warning },
   status: { fontSize: 20, fontWeight: '700', color: Colors.text },
   text: { fontSize: 15, lineHeight: 21, color: Colors.text },
+  note: { fontSize: 13, lineHeight: 19, color: Colors.textSecondary },
+  warning: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: Colors.warning },
 });

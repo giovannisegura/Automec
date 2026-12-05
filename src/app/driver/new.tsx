@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import {
   BackLink,
@@ -14,15 +15,23 @@ import {
   Subtitle,
   Title,
 } from '@/components/ui';
+import { Choice } from '@/components/choice';
 import { MapView } from '@/components/map-view';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { formatSoles } from '@/lib/format';
 import { getCurrentCoords } from '@/lib/location';
+import { uploadRequestPhoto } from '@/lib/request-photo';
+import { buildDetails, missingAnswer, QUESTIONS, SERVICE_NOTICE } from '@/lib/service-forms';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import type { Coords } from '@/lib/types';
 
 const VEHICLE_KEY = 'automec.vehiculo';
+/** Los últimos vehículos usados, para elegirlos con un toque. */
+const VEHICLES_KEY = 'automec.vehiculos';
+
+type Market = { available: number | null; low: number | null; high: number | null };
 
 type LocationState =
   | { kind: 'loading' }
@@ -41,6 +50,10 @@ export default function NewRequest() {
   const [address, setAddress] = useState('');
   const [vehicle, setVehicle] = useState('');
   const [description, setDescription] = useState('');
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [garage, setGarage] = useState<string[]>([]);
+  const [market, setMarket] = useState<Market | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -63,15 +76,45 @@ export default function NewRequest() {
   // Recuerda el vehículo de la última vez para no escribirlo de nuevo.
   useEffect(() => {
     let cancelled = false;
-    AsyncStorage.getItem(VEHICLE_KEY)
-      .then((saved) => {
-        if (saved && !cancelled) setVehicle((current) => current || saved);
+    AsyncStorage.multiGet([VEHICLES_KEY, VEHICLE_KEY])
+      .then(([[, list], [, last]]) => {
+        if (cancelled) return;
+        let saved: string[] = [];
+        try {
+          saved = (JSON.parse(list ?? '[]') as string[]).filter((item) => typeof item === 'string');
+        } catch {
+          saved = [];
+        }
+        if (saved.length === 0 && last) saved = [last];
+        setGarage(saved);
+        if (saved[0]) setVehicle((current) => current || saved[0]);
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // Cuántos proveedores hay ahora y cuánto se suele pagar por este servicio.
+  useEffect(() => {
+    if (!serviceId) return;
+    let cancelled = false;
+    void Promise.all([
+      supabase.rpc('providers_available', { service: serviceId }),
+      supabase.rpc('price_reference', { service: serviceId }),
+    ]).then(([count, price]) => {
+      if (cancelled) return;
+      const range = (price.data as { low: number; high: number }[] | null)?.[0];
+      setMarket({
+        available: typeof count.data === 'number' ? count.data : null,
+        low: range ? Number(range.low) : null,
+        high: range ? Number(range.high) : null,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [serviceId]);
 
   if (!services && !failed) return <LoadingScreen />;
   const service = services?.find((item) => item.id === serviceId);
@@ -99,14 +142,41 @@ export default function NewRequest() {
     );
   }
 
+  const questions = QUESTIONS[service.id] ?? [];
+
+  async function takePhoto(source: 'camera' | 'library') {
+    setError(null);
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7 };
+    let result: ImagePicker.ImagePickerResult;
+    if (source === 'camera') {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setError('Necesitamos permiso para usar la cámara. Actívalo en los ajustes del teléfono.');
+        return;
+      }
+      result = await ImagePicker.launchCameraAsync(options);
+    } else {
+      result = await ImagePicker.launchImageLibraryAsync(options);
+    }
+    if (!result.canceled && result.assets[0]) setPhoto(result.assets[0]);
+  }
+
   async function submit() {
     if (location.kind !== 'ready' || !session || !service) return;
+    const missing = missingAnswer(service.id, answers);
+    if (missing) {
+      setError(`Falta responder: ${missing.label}`);
+      return;
+    }
     if (address.trim().length < 5) {
       setError('Escribe una referencia para que te encuentren (calle, cruce o lugar conocido).');
       return;
     }
     setBusy(true);
     setError(null);
+    // La foto es una ayuda: si no sube, la solicitud sale igual.
+    let photoPath: string | null = null;
+    if (photo) photoPath = await uploadRequestPhoto(session.user.id, photo).catch(() => null);
     const { data, error: insertError } = await supabase
       .from('service_requests')
       .insert({
@@ -117,6 +187,8 @@ export default function NewRequest() {
         address: address.trim(),
         vehicle: vehicle.trim(),
         description: description.trim(),
+        details: buildDetails(service.id, answers),
+        ...(photoPath ? { photo_path: photoPath } : {}),
       })
       .select('id')
       .single();
@@ -131,7 +203,10 @@ export default function NewRequest() {
       );
       return;
     }
-    if (vehicle.trim()) void AsyncStorage.setItem(VEHICLE_KEY, vehicle.trim()).catch(() => undefined);
+    if (vehicle.trim()) {
+      const next = [vehicle.trim(), ...garage.filter((item) => item !== vehicle.trim())].slice(0, 3);
+      void AsyncStorage.setItem(VEHICLES_KEY, JSON.stringify(next)).catch(() => undefined);
+    }
     router.replace({ pathname: '/driver/request/[id]', params: { id: data.id as string } });
   }
 
@@ -142,6 +217,32 @@ export default function NewRequest() {
         {service.icon} {service.name}
       </Title>
       <Subtitle>Cuéntanos dónde estás y qué pasó. Los proveedores cercanos te enviarán ofertas.</Subtitle>
+
+      {market && (market.available !== null || market.low !== null) ? (
+        <Card highlight={market.available === 0}>
+          {market.available !== null ? (
+            <Text style={styles.locationText}>
+              {market.available === 0
+                ? 'Ahora mismo no hay proveedores activos de este servicio. Puedes pedirlo igual: les avisaremos apenas se conecten.'
+                : market.available === 1
+                  ? 'Hay 1 proveedor activo de este servicio.'
+                  : `Hay ${market.available} proveedores activos de este servicio.`}
+            </Text>
+          ) : null}
+          {market.low !== null && market.high !== null ? (
+            <Text style={styles.hint}>
+              Precio referencial: entre {formatSoles(market.low)} y {formatSoles(market.high)}, según
+              servicios ya realizados. Cada caso puede variar.
+            </Text>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {SERVICE_NOTICE[service.id] ? (
+        <Card>
+          <Text style={styles.hint}>ℹ️ {SERVICE_NOTICE[service.id]}</Text>
+        </Card>
+      ) : null}
 
       <Card>
         {location.kind === 'loading' ? (
@@ -177,6 +278,38 @@ export default function NewRequest() {
         onChangeText={setAddress}
         placeholder="Ej. Av. Javier Prado cdra. 5, frente al grifo"
       />
+
+      {questions.map((question) =>
+        question.options ? (
+          <View key={question.key} style={styles.question}>
+            <Text style={styles.questionLabel}>{question.label}</Text>
+            <Choice
+              options={question.options.map((option) => ({ id: option, label: option }))}
+              selected={answers[question.key] ? [answers[question.key]] : []}
+              onToggle={(value) => setAnswers((current) => ({ ...current, [question.key]: value }))}
+            />
+          </View>
+        ) : (
+          <Field
+            key={question.key}
+            label={question.label}
+            value={answers[question.key] ?? ''}
+            onChangeText={(value) => setAnswers((current) => ({ ...current, [question.key]: value.slice(0, 200) }))}
+            placeholder={question.placeholder}
+          />
+        ),
+      )}
+
+      {garage.length > 1 ? (
+        <View style={styles.question}>
+          <Text style={styles.questionLabel}>Tus vehículos</Text>
+          <Choice
+            options={garage.map((item) => ({ id: item, label: item }))}
+            selected={garage.includes(vehicle) ? [vehicle] : []}
+            onToggle={setVehicle}
+          />
+        </View>
+      ) : null}
       <Field
         label="Tu vehículo (opcional)"
         value={vehicle}
@@ -190,6 +323,18 @@ export default function NewRequest() {
         placeholder="Ej. No enciende, se escucha un clic al girar la llave"
         multiline
       />
+
+      <Card>
+        <Text style={styles.questionLabel}>Foto del problema (opcional)</Text>
+        <Text style={styles.hint}>Una foto ayuda a que te den un precio más exacto.</Text>
+        {photo ? <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="cover" /> : null}
+        <Button
+          label={photo ? 'Tomar otra foto' : 'Tomar foto'}
+          variant="secondary"
+          onPress={() => void takePhoto('camera')}
+        />
+        <Button label="Elegir de la galería" variant="secondary" onPress={() => void takePhoto('library')} />
+      </Card>
 
       {error ? <ErrorText>{error}</ErrorText> : null}
 
@@ -206,5 +351,8 @@ export default function NewRequest() {
 const styles = StyleSheet.create({
   locationText: { fontSize: 15, color: Colors.text },
   locationOk: { color: Colors.success, fontWeight: '600' },
-  hint: { fontSize: 13, color: Colors.textSecondary },
+  hint: { fontSize: 13, lineHeight: 19, color: Colors.textSecondary },
+  question: { gap: 8 },
+  questionLabel: { fontSize: 15, fontWeight: '700', color: Colors.text },
+  photo: { width: '100%', height: 200, borderRadius: 14, backgroundColor: Colors.surface },
 });

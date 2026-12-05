@@ -14,9 +14,11 @@ import {
   Title,
 } from '@/components/ui';
 import { Avatar } from '@/components/avatar';
+import { Chat } from '@/components/chat';
 import { DocChecks } from '@/components/checks';
 import { MapView } from '@/components/map-view';
 import { RatingCard, ratingSummary } from '@/components/rating';
+import { RequestDetails } from '@/components/request-details';
 import { SafetyCard } from '@/components/safety';
 import { StatusSteps } from '@/components/status-steps';
 import { Colors, Spacing } from '@/constants/theme';
@@ -32,11 +34,13 @@ import { unwrap, usePolling } from '@/lib/polling';
 import { useAuth } from '@/lib/auth';
 import { payMethodLabel, payMethodsText } from '@/lib/payments';
 import { useRoute } from '@/lib/route';
+import { countChecks, providerChecks } from '@/lib/service-forms';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import type { Coords, Offer, ServiceRequest } from '@/lib/types';
 
 type Contact = { full_name: string; phone: string };
+type Review = { stars: number; comment: string };
 type ProviderRow = {
   id: string;
   business_name: string;
@@ -56,6 +60,8 @@ export default function DriverRequest() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  /** Opiniones ya consultadas de cada proveedor. */
+  const [reviews, setReviews] = useState<Record<string, Review[]>>({});
 
   const { data, failed, refresh } = usePolling(async () => {
     const request = unwrap(
@@ -174,10 +180,12 @@ export default function DriverRequest() {
   } = data;
   const service = services?.find((item) => item.id === request.service_type_id);
   const pending = offers.filter((offer) => offer.status === 'pending');
+  // En cada servicio cuentan documentos distintos (un cerrajero no necesita SOAT).
+  const relevant = providerChecks(request.service_type_id);
   // Etiquetas para comparar rápido cuando hay varias ofertas.
   const badges = new Map<string, string>();
   if (pending.length > 1) {
-    const checks = (offer: Offer) => (documents.get(offer.provider_id) ?? []).length;
+    const checks = (offer: Offer) => countChecks(documents.get(offer.provider_id) ?? [], relevant);
     const cheapest = pending.reduce((best, offer) => (offer.amount < best.amount ? offer : best));
     const safest = pending.reduce((best, offer) => (checks(offer) > checks(best) ? offer : best));
     const fastest = pending.reduce((best, offer) => (offer.eta_minutes < best.eta_minutes ? offer : best));
@@ -231,6 +239,37 @@ export default function DriverRequest() {
     void Share.share({ message: lines.filter(Boolean).join('\n') }).catch(() => undefined);
   }
 
+  // Comprobante en texto, para guardarlo o enviarlo.
+  function receipt() {
+    if (!accepted) return;
+    const lines = [
+      'Comprobante de servicio - Automec',
+      `Servicio: ${service?.name ?? 'Auxilio vial'}`,
+      `Fecha: ${new Date(request.created_at).toLocaleString('es-PE')}`,
+      `Atendió: ${names.get(accepted.provider_id) || 'Proveedor'}${contact?.full_name ? ` (${contact.full_name})` : ''}`,
+      `Monto: ${formatSoles(accepted.amount)}${request.payment_method ? ` (${payMethodLabel(request.payment_method)})` : ''}`,
+      request.vehicle ? `Vehículo: ${request.vehicle}` : '',
+      `Lugar: ${request.address}`,
+      `Código: ${request.id.slice(0, 8).toUpperCase()}`,
+      'Este comprobante es informativo y no reemplaza a una boleta o factura.',
+    ];
+    void Share.share({ message: lines.filter(Boolean).join('\n') }).catch(() => undefined);
+  }
+
+  async function loadReviews(providerId: string) {
+    const { data: rows } = await supabase.rpc('provider_reviews', { provider: providerId });
+    setReviews((current) => ({ ...current, [providerId]: (rows as Review[] | null) ?? [] }));
+  }
+
+  async function answerPrice(accept: boolean) {
+    setBusy('price');
+    setError(null);
+    const { error: rpcError } = await supabase.rpc('answer_price', { request: id, accept });
+    setBusy(null);
+    if (rpcError) setError('No se pudo registrar tu respuesta. Inténtalo de nuevo.');
+    refresh();
+  }
+
   async function cancel() {
     setBusy('cancel');
     setError(null);
@@ -249,13 +288,20 @@ export default function DriverRequest() {
       <Title>{service ? `${service.icon} ${service.name}` : 'Tu solicitud'}</Title>
 
       <Card highlight>
-        <Text style={styles.status}>{DRIVER_STATUS[request.status]}</Text>
+        <Text style={styles.status}>
+          {request.expired ? 'La solicitud venció' : DRIVER_STATUS[request.status]}
+        </Text>
         <StatusSteps status={request.status} />
         {request.status === 'open' ? (
           <Text style={styles.statusDetail}>
             {pending.length === 0
-              ? 'Avisamos a los proveedores cercanos. Las ofertas aparecerán aquí.'
+              ? 'Avisamos a los proveedores cercanos. Las ofertas aparecerán aquí. Si en 3 horas no eliges ninguna, la solicitud se cierra sola.'
               : 'Compara y elige la oferta que prefieras.'}
+          </Text>
+        ) : null}
+        {request.expired ? (
+          <Text style={styles.statusDetail}>
+            Pasó mucho tiempo sin que se concrete. Si aún necesitas ayuda, vuelve al inicio y pídela de nuevo.
           </Text>
         ) : null}
         {providerCoords && request.status !== 'in_progress' ? (
@@ -279,13 +325,32 @@ export default function DriverRequest() {
       {error ? <ErrorText>{error}</ErrorText> : null}
       {failed ? <ErrorText>Sin conexión. Mostrando la última información.</ErrorText> : null}
 
+      {request.status === 'in_progress' && request.proposed_amount && accepted ? (
+        <Card highlight>
+          <Text style={styles.status}>Te proponen cambiar el precio</Text>
+          <Detail label="Precio acordado" value={formatSoles(accepted.amount)} />
+          <Detail label="Precio nuevo" value={formatSoles(request.proposed_amount)} />
+          <Detail label="Motivo" value={request.proposed_reason} />
+          <Text style={styles.statusDetail}>
+            Tú decides. Si no aceptas, sigue valiendo el precio acordado.
+          </Text>
+          <Button label="Aceptar el precio nuevo" loading={busy === 'price'} onPress={() => void answerPrice(true)} />
+          <Button
+            label="No acepto"
+            variant="secondary"
+            disabled={busy !== null}
+            onPress={() => void answerPrice(false)}
+          />
+        </Card>
+      ) : null}
+
       {accepted ? (
         <Card>
           <View style={styles.person}>
             <Avatar userId={accepted.provider_id} size={72} />
             <Text style={styles.offerName}>{names.get(accepted.provider_id) || 'Proveedor'}</Text>
           </View>
-          <DocChecks docTypes={documents.get(accepted.provider_id) ?? []} />
+          <DocChecks docTypes={documents.get(accepted.provider_id) ?? []} checks={relevant} />
           <Detail label="Monto acordado" value={formatSoles(accepted.amount)} />
           <Detail label="Llegada estimada" value={`${accepted.eta_minutes} min`} />
           <Detail label="Acepta pago con" value={payments.get(accepted.provider_id) ?? 'Efectivo'} />
@@ -317,6 +382,14 @@ export default function DriverRequest() {
             confirmas que es quien aceptaste.
           </Text>
         </Card>
+      ) : null}
+
+      {accepted && request.status !== 'cancelled' ? (
+        <Chat requestId={request.id} userId={userId} who="proveedor" active={!finished} />
+      ) : null}
+
+      {request.status === 'completed' && accepted ? (
+        <Button label="Compartir comprobante" variant="secondary" onPress={receipt} />
       ) : null}
 
       {accepted && !finished ? (
@@ -358,7 +431,24 @@ export default function DriverRequest() {
               <Text style={styles.offerEta}>Llega en {offer.eta_minutes} min</Text>
               <Text style={styles.offerEta}>Acepta: {payments.get(offer.provider_id) ?? 'Efectivo'}</Text>
               {offer.note ? <Text style={styles.offerNote}>{offer.note}</Text> : null}
-              <DocChecks docTypes={documents.get(offer.provider_id) ?? []} />
+              <DocChecks docTypes={documents.get(offer.provider_id) ?? []} checks={relevant} />
+              {reviews[offer.provider_id] ? (
+                reviews[offer.provider_id].length === 0 ? (
+                  <Text style={styles.offerNote}>Aún no tiene opiniones escritas.</Text>
+                ) : (
+                  reviews[offer.provider_id].map((review, index) => (
+                    <Text key={index} style={styles.offerNote}>
+                      {'★'.repeat(review.stars)} “{review.comment}”
+                    </Text>
+                  ))
+                )
+              ) : (
+                <Button
+                  label="Ver opiniones de otros choferes"
+                  variant="secondary"
+                  onPress={() => void loadReviews(offer.provider_id)}
+                />
+              )}
               <Button
                 label="Aceptar esta oferta"
                 onPress={() => void accept(offer.id)}
@@ -370,11 +460,7 @@ export default function DriverRequest() {
         </>
       ) : null}
 
-      <Card>
-        <Detail label="Referencia" value={request.address} />
-        <Detail label="Vehículo" value={request.vehicle} />
-        <Detail label="Qué pasó" value={request.description} />
-      </Card>
+      <RequestDetails request={request} />
 
       {canCancel ? (
         confirmCancel ? (

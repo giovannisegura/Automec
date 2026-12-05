@@ -11,7 +11,10 @@ export type DocType =
   | 'vehicle_card'
   | 'soat'
   | 'vehicle_photo'
-  | 'ruc';
+  | 'ruc'
+  | 'criminal_record'
+  | 'tech_review'
+  | 'workshop';
 
 export type DocSpec = { type: DocType; label: string; hint: string };
 
@@ -27,16 +30,32 @@ export const DOCS: DocSpec[] = [
   { type: 'soat', label: 'SOAT vigente', hint: 'Debe verse la placa y la fecha de vigencia.' },
   { type: 'vehicle_photo', label: 'Foto del vehículo', hint: 'De frente o de costado, con la placa visible.' },
   { type: 'ruc', label: 'Ficha RUC', hint: 'Si tienes negocio formal, da más confianza.' },
+  {
+    type: 'criminal_record',
+    label: 'Certificado de antecedentes',
+    hint: 'Certificado Único Laboral o antecedentes policiales. Importa mucho si eres cerrajero o mecánico.',
+  },
+  { type: 'tech_review', label: 'Revisión técnica', hint: 'Certificado de inspección técnica vigente (para grúas).' },
+  {
+    type: 'workshop',
+    label: 'Taller o certificado técnico',
+    hint: 'Foto de tu taller con su letrero, o tu certificado (SENATI u otro).',
+  },
 ];
 
 /** Los checks que ve el chofer (el DNI cuenta como uno solo, con sus dos caras). */
-export const CHECKS: { label: string; types: DocType[] }[] = [
+export type Check = { label: string; types: DocType[] };
+
+export const CHECKS: Check[] = [
   { label: 'DNI', types: ['dni_front', 'dni_back'] },
   { label: 'Licencia de conducir', types: ['license'] },
   { label: 'Tarjeta de propiedad', types: ['vehicle_card'] },
   { label: 'SOAT', types: ['soat'] },
   { label: 'Foto del vehículo', types: ['vehicle_photo'] },
   { label: 'RUC', types: ['ruc'] },
+  { label: 'Antecedentes', types: ['criminal_record'] },
+  { label: 'Revisión técnica', types: ['tech_review'] },
+  { label: 'Taller o certificado', types: ['workshop'] },
 ];
 
 /** Documentos que puede presentar quien pide ayuda (también opcionales). */

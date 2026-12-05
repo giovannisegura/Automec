@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ratingSummary } from '@/components/rating';
@@ -48,7 +48,7 @@ export default function ProviderHome() {
     const provider = unwrap(
       await supabase
         .from('providers')
-        .select('id, business_name, verification_status, is_available, rating_avg, rating_count, doc_types')
+        .select('id, business_name, verification_status, is_available, rating_avg, rating_count, doc_types, radius_km')
         .eq('id', userId)
         .maybeSingle(),
     ) as Provider;
@@ -85,6 +85,11 @@ export default function ProviderHome() {
     share: onTheWay,
   });
 
+  // Al abrir la app se cierran las solicitudes que ya vencieron.
+  useEffect(() => {
+    void supabase.rpc('expire_stale_requests').then(() => undefined, () => undefined);
+  }, []);
+
   if (!data) {
     if (!failed) return <LoadingScreen />;
     return (
@@ -107,7 +112,13 @@ export default function ProviderHome() {
     (request) =>
       request.status !== 'open' && offerByRequest.get(request.id)?.id === request.accepted_offer_id,
   );
-  const open = requests.filter((request) => request.status === 'open');
+  // Las abiertas que caen fuera de mi radio de trabajo no se muestran (salvo que ya haya ofertado).
+  const radius = provider.radius_km ?? null;
+  const open = requests.filter(
+    (request) =>
+      request.status === 'open' &&
+      (radius === null || !myCoords || offerByRequest.has(request.id) || distanceKm(myCoords, request) <= radius),
+  );
 
   async function setAvailable(value: boolean) {
     setToggling(true);
@@ -227,7 +238,8 @@ export default function ProviderHome() {
           {open.length === 0 ? (
             <Card>
               <Text style={styles.verificationDetail}>
-                No hay solicitudes por ahora. Esta lista se actualiza sola.
+                No hay solicitudes por ahora{radius ? ` a menos de ${radius} km` : ''}. Esta lista se
+                actualiza sola.
               </Text>
             </Card>
           ) : (

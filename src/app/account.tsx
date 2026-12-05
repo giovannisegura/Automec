@@ -19,6 +19,7 @@ import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { removeDocuments } from '@/lib/documents';
 import { removeProfilePhoto } from '@/lib/photo';
+import { removeRequestPhotos } from '@/lib/request-photo';
 import { supabase } from '@/lib/supabase';
 
 export default function Account() {
@@ -54,6 +55,7 @@ export default function Account() {
     if (session) {
       await removeDocuments(session.user.id).catch(() => undefined);
       await removeProfilePhoto(session.user.id).catch(() => undefined);
+      await removeRequestPhotos(session.user.id).catch(() => undefined);
     }
     await supabase.auth.signOut({ scope: 'local' });
   }
