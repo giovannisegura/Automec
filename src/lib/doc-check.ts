@@ -34,13 +34,6 @@ const EXPECTED: Partial<Record<DocType, { words: string[]; min: number }>> = {
     words: ['RUC', 'SUNAT', 'CONTRIBUYENTE', 'FICHA', 'RAZON SOCIAL', 'TRIBUTARIA', 'DOMICILIO FISCAL', 'ACTIVIDAD'],
     min: 2,
   },
-  criminal_record: {
-    words: [
-      'ANTECEDENTES', 'POLICIALES', 'PENALES', 'JUDICIALES', 'CERTIFICADO', 'UNICO LABORAL', 'CERTIJOVEN',
-      'CERTIADULTO', 'POLICIA NACIONAL', 'PODER JUDICIAL', 'NO REGISTRA',
-    ],
-    min: 2,
-  },
   tech_review: {
     words: ['INSPECCION', 'TECNICA', 'VEHICULAR', 'CERTIFICADO', 'CITV', 'REVISION', 'PLACA', 'VIGENCIA', 'APROBADO'],
     min: 3,

@@ -5,7 +5,7 @@ const BUCKET = 'request-photos';
 
 /** Sube la foto del problema y devuelve su ruta, para guardarla con la solicitud. */
 export async function uploadRequestPhoto(userId: string, picked: Picked) {
-  const asset = await shrink(picked, 1280, 0.6);
+  const asset = await shrink(picked, 1024, 0.5);
   const body = await (await fetch(asset.uri)).arrayBuffer();
   const path = `${userId}/${Date.now()}.jpg`;
   const uploaded = await supabase.storage
@@ -19,6 +19,23 @@ export async function uploadRequestPhoto(userId: string, picked: Picked) {
 export async function requestPhotoUrl(path: string) {
   const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
+}
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Borra mis fotos de problemas de hace más de una semana: ya cumplieron su función
+ * y así no ocupan espacio en el servidor. (El nombre del archivo es la fecha en que se subió.)
+ */
+export async function removeOldRequestPhotos(userId: string) {
+  const { data } = await supabase.storage.from(BUCKET).list(userId);
+  const old = (data ?? []).filter((file) => {
+    const uploaded = Number(file.name.split('.')[0]);
+    return Number.isFinite(uploaded) && Date.now() - uploaded > WEEK;
+  });
+  if (old.length > 0) {
+    await supabase.storage.from(BUCKET).remove(old.map((file) => `${userId}/${file.name}`));
+  }
 }
 
 /** Borra las fotos de problemas de una persona (al eliminar su cuenta). */

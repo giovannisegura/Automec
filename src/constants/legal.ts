@@ -98,13 +98,22 @@ export const TERMS: LegalSection[] = [
     ],
   },
   {
-    title: '10. Calificaciones y conducta',
+    title: '10. Chofer de reemplazo',
+    paragraphs: [
+      'En el servicio "Chofer de reemplazo" un proveedor independiente conduce el vehículo del chofer que lo solicita. Automec no es empresa de transporte ni empleador del conductor: solo pone en contacto a las partes.',
+      'Quien solicita el servicio declara que el vehículo es suyo o que cuenta con autorización de su propietario, que tiene SOAT vigente y está en condiciones de circular, y que entrega la conducción voluntariamente a la persona que eligió.',
+      'Quien ofrece el servicio declara que tiene licencia de conducir vigente de la categoría que corresponde, que conduce sin haber consumido alcohol ni drogas, y que responde personalmente por las infracciones de tránsito y los daños que cause mientras conduce.',
+      'En la medida en que la ley lo permita, Automec no responde por accidentes, daños al vehículo o a terceros, multas, pérdida de objetos ni cualquier otro hecho ocurrido durante el traslado. Cualquier reclamo por esos hechos se resuelve entre las partes y, de ser el caso, con el seguro del vehículo.',
+    ],
+  },
+  {
+    title: '11. Calificaciones y conducta',
     paragraphs: [
       'Las calificaciones deben reflejar experiencias reales. Está prohibido usar la aplicación para fines ilícitos, acosar o amenazar a otras personas, publicar solicitudes u ofertas falsas, o intentar vulnerar la seguridad de la plataforma.',
     ],
   },
   {
-    title: '11. Cancelaciones',
+    title: '12. Cancelaciones',
     paragraphs: [
       'El chofer puede cancelar su solicitud mientras el trabajo no haya empezado. Si el proveedor ya se desplazó, las partes pueden acordar entre ellas una compensación por ese desplazamiento.',
       'Si el proveedor elegido no puede llegar, debe indicarlo en la aplicación: la solicitud vuelve a abrirse para que el chofer elija otra oferta. Hacerlo de forma repetida puede llevar al cierre de la cuenta.',
@@ -112,19 +121,19 @@ export const TERMS: LegalSection[] = [
     ],
   },
   {
-    title: '12. Eliminar tu cuenta',
+    title: '13. Eliminar tu cuenta',
     paragraphs: [
       'Puedes eliminar tu cuenta en cualquier momento desde "Mi cuenta", siempre que no tengas un servicio en curso.',
     ],
   },
   {
-    title: '13. Reclamos',
+    title: '14. Reclamos',
     paragraphs: [
       `Puedes presentar quejas o reclamos escribiendo a ${OPERATOR.email}. Los atenderemos conforme al Código de Protección y Defensa del Consumidor.`,
     ],
   },
   {
-    title: '14. Ley aplicable',
+    title: '15. Ley aplicable',
     paragraphs: [
       'Estos Términos se rigen por las leyes de la República del Perú. Las controversias se someten a los jueces y tribunales competentes del Perú, sin perjuicio de las vías que la ley reconoce a los consumidores.',
     ],
@@ -148,7 +157,7 @@ export const PRIVACY: LegalSection[] = [
       'Foto del problema: si decides tomarla al pedir un servicio. Evita que aparezcan personas o datos que no quieras mostrar.',
       'Mensajes que intercambias con la otra parte dentro de la aplicación durante un servicio.',
       'Foto de perfil: una foto de tu rostro, obligatoria para pedir u ofrecer servicios.',
-      'Documentos que decidas subir (son voluntarios): imágenes de tu DNI, licencia de conducir, tarjeta de propiedad, SOAT, foto del vehículo, ficha RUC, certificado de antecedentes, revisión técnica o foto del taller.',
+      'Documentos que decidas subir (son voluntarios): imágenes de tu DNI, licencia de conducir, tarjeta de propiedad, SOAT, foto del vehículo, ficha RUC, revisión técnica o foto del taller.',
       'Datos de pago: la forma de pago usada en cada servicio (efectivo, Yape o Plin), el monto y, en el caso de los proveedores, la comisión que corresponda. No recogemos datos de tarjetas ni de cuentas bancarias de los usuarios.',
       'Identificador de tu teléfono para enviarte notificaciones sobre tus servicios.',
     ],

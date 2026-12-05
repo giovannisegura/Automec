@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { ACTIVE_STATUSES, DRIVER_STATUS } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
 import { useServiceTypes } from '@/lib/services';
+import { removeOldRequestPhotos } from '@/lib/request-photo';
 import { supabase } from '@/lib/supabase';
 import type { RequestStatus } from '@/lib/types';
 
@@ -34,7 +35,9 @@ export default function DriverHome() {
   // Al abrir la app se cierran las solicitudes que ya vencieron.
   useEffect(() => {
     void supabase.rpc('expire_stale_requests').then(() => undefined, () => undefined);
-  }, []);
+    // Y se borran mis fotos de problemas antiguas, para no ocupar espacio.
+    if (userId) void removeOldRequestPhotos(userId).catch(() => undefined);
+  }, [userId]);
 
   if ((!services && !failed) || (!active.data && !active.failed)) return <LoadingScreen />;
 

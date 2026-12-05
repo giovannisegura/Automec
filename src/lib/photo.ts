@@ -8,7 +8,7 @@ export async function uploadProfilePhoto(userId: string, picked: Picked) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(picked.mimeType ?? 'image/jpeg')) {
     throw new Error('FORMATO');
   }
-  const asset = await shrink(picked, 640, 0.7);
+  const asset = await shrink(picked, 480, 0.6);
   const contentType = asset.mimeType ?? 'image/jpeg';
   const body = await (await fetch(asset.uri)).arrayBuffer();
   const path = `${userId}/photo`;

@@ -78,7 +78,7 @@ alter table public.provider_documents drop constraint provider_documents_doc_typ
 alter table public.provider_documents add constraint provider_documents_doc_type_check check (
   doc_type in (
     'dni_front', 'dni_back', 'selfie', 'license', 'vehicle_card', 'soat', 'vehicle_photo', 'ruc',
-    'criminal_record', 'tech_review', 'workshop'
+    'tech_review', 'workshop'
   )
 );
 
@@ -284,6 +284,19 @@ begin
   update public.service_requests
     set status = 'completed', updated_at = now()
     where status = 'in_progress' and updated_at < now() - interval '48 hours';
+
+  -- Limpieza para que el servidor no se llene: los mensajes y la referencia a la foto
+  -- del problema solo sirven durante el servicio (se guardan 30 días por si hay un reclamo).
+  delete from public.messages m
+    using public.service_requests r
+    where r.id = m.request_id
+      and r.status in ('completed', 'cancelled')
+      and r.updated_at < now() - interval '30 days';
+  update public.service_requests
+    set photo_path = null
+    where photo_path is not null
+      and status in ('completed', 'cancelled')
+      and updated_at < now() - interval '7 days';
 end;
 $$;
 

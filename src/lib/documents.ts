@@ -12,7 +12,6 @@ export type DocType =
   | 'soat'
   | 'vehicle_photo'
   | 'ruc'
-  | 'criminal_record'
   | 'tech_review'
   | 'workshop';
 
@@ -30,11 +29,6 @@ export const DOCS: DocSpec[] = [
   { type: 'soat', label: 'SOAT vigente', hint: 'Debe verse la placa y la fecha de vigencia.' },
   { type: 'vehicle_photo', label: 'Foto del vehículo', hint: 'De frente o de costado, con la placa visible.' },
   { type: 'ruc', label: 'Ficha RUC', hint: 'Si tienes negocio formal, da más confianza.' },
-  {
-    type: 'criminal_record',
-    label: 'Certificado de antecedentes',
-    hint: 'Certificado Único Laboral o antecedentes policiales. Importa mucho si eres cerrajero o mecánico.',
-  },
   { type: 'tech_review', label: 'Revisión técnica', hint: 'Certificado de inspección técnica vigente (para grúas).' },
   {
     type: 'workshop',
@@ -53,7 +47,6 @@ export const CHECKS: Check[] = [
   { label: 'SOAT', types: ['soat'] },
   { label: 'Foto del vehículo', types: ['vehicle_photo'] },
   { label: 'RUC', types: ['ruc'] },
-  { label: 'Antecedentes', types: ['criminal_record'] },
   { label: 'Revisión técnica', types: ['tech_review'] },
   { label: 'Taller o certificado', types: ['workshop'] },
 ];
@@ -84,7 +77,7 @@ export async function uploadDocument(
     throw new Error('FORMATO');
   }
   // Lo bastante grande para leer el documento, lo bastante liviano para no llenar el servidor.
-  const asset = await shrink(picked, 1600, 0.6);
+  const asset = await shrink(picked, 1280, 0.5);
   const contentType = asset.mimeType ?? 'image/jpeg';
   const body = await (await fetch(asset.uri)).arrayBuffer();
   const path = `${userId}/${type}`;

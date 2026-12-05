@@ -22,7 +22,7 @@ import { useAuth } from '@/lib/auth';
 import { formatSoles } from '@/lib/format';
 import { getCurrentCoords } from '@/lib/location';
 import { uploadRequestPhoto } from '@/lib/request-photo';
-import { buildDetails, missingAnswer, QUESTIONS, SERVICE_NOTICE } from '@/lib/service-forms';
+import { buildDetails, DRIVER_DECLARATION, missingAnswer, QUESTIONS, SERVICE_NOTICE } from '@/lib/service-forms';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import type { Coords } from '@/lib/types';
@@ -53,6 +53,7 @@ export default function NewRequest() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [garage, setGarage] = useState<string[]>([]);
+  const [declared, setDeclared] = useState(false);
   const [market, setMarket] = useState<Market | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -168,6 +169,10 @@ export default function NewRequest() {
       setError(`Falta responder: ${missing.label}`);
       return;
     }
+    if (DRIVER_DECLARATION[service.id] && !declared) {
+      setError('Para pedir este servicio debes aceptar la declaración.');
+      return;
+    }
     if (address.trim().length < 5) {
       setError('Escribe una referencia para que te encuentren (calle, cruce o lugar conocido).');
       return;
@@ -187,7 +192,12 @@ export default function NewRequest() {
         address: address.trim(),
         vehicle: vehicle.trim(),
         description: description.trim(),
-        details: buildDetails(service.id, answers),
+        details: [
+          ...buildDetails(service.id, answers),
+          ...(DRIVER_DECLARATION[service.id]
+            ? [{ label: 'Declaración del chofer', value: `Aceptada el ${new Date().toLocaleString('es-PE')}` }]
+            : []),
+        ],
         ...(photoPath ? { photo_path: photoPath } : {}),
       })
       .select('id')
@@ -335,6 +345,17 @@ export default function NewRequest() {
         />
         <Button label="Elegir de la galería" variant="secondary" onPress={() => void takePhoto('library')} />
       </Card>
+
+      {DRIVER_DECLARATION[service.id] ? (
+        <Card highlight>
+          <Text style={styles.hint}>{DRIVER_DECLARATION[service.id]}</Text>
+          <Choice
+            options={[{ id: 'yes', label: 'Acepto esta declaración' }]}
+            selected={declared ? ['yes'] : []}
+            onToggle={() => setDeclared((value) => !value)}
+          />
+        </Card>
+      ) : null}
 
       {error ? <ErrorText>{error}</ErrorText> : null}
 

@@ -156,12 +156,24 @@ export const QUESTIONS: Record<string, Question[]> = {
 };
 
 /** Aviso que ve el chofer antes de pedir ciertos servicios. */
+/** Declaración que el chofer debe aceptar antes de pedir ciertos servicios. */
+export const DRIVER_DECLARATION: Record<string, string> = {
+  driver:
+    'Declaro que el vehículo es mío o tengo permiso de su dueño, que tiene SOAT vigente y está en condiciones de circular, y que autorizo a la persona que yo elija a conducirlo bajo mi responsabilidad. Entiendo que Automec solo nos pone en contacto y no responde por choques, daños, multas ni pérdidas.',
+};
+
+/** Declaración que el proveedor debe aceptar antes de ofertar en ciertos servicios. */
+export const PROVIDER_DECLARATION: Record<string, string> = {
+  driver:
+    'Declaro que tengo licencia de conducir vigente de la categoría de este vehículo, que no he consumido alcohol ni drogas, y que respondo personalmente por las infracciones y los daños que cause mientras conduzco.',
+};
+
 export const SERVICE_NOTICE: Record<string, string> = {
   locksmith:
     'Por seguridad, el cerrajero te pedirá demostrar que el vehículo es tuyo (tarjeta de propiedad o DNI que coincida) antes de abrirlo. Si subes tu tarjeta de propiedad en "Mis documentos", lo verá validado.',
   fuel: 'El precio de la oferta incluye el combustible y el traslado. Confírmalo con el proveedor.',
   driver:
-    'Revisa que quien llegue tenga validada su licencia de conducir. Tú sigues siendo responsable de tu vehículo.',
+    'Elige a alguien con DNI y licencia validados, y pídele que te muestre su licencia al llegar. Acompaña el viaje o avisa a un familiar. No dejes objetos de valor en el vehículo.',
 };
 
 const pick = (...labels: string[]) => CHECKS.filter((check) => labels.includes(check.label));
@@ -174,14 +186,14 @@ const PROVIDER_CHECKS: Record<string, Check[]> = {
   tow: pick('DNI', 'Licencia de conducir', 'Tarjeta de propiedad', 'SOAT', 'Revisión técnica', 'Foto del vehículo'),
   rescue: pick('DNI', 'Licencia de conducir', 'Tarjeta de propiedad', 'SOAT'),
   fuel: pick('DNI', 'Licencia de conducir', 'SOAT'),
-  driver: pick('DNI', 'Licencia de conducir', 'Antecedentes'),
-  locksmith: pick('DNI', 'Antecedentes', 'RUC'),
-  mechanic: pick('DNI', 'Antecedentes', 'Taller o certificado', 'RUC'),
-  electric: pick('DNI', 'Antecedentes', 'Taller o certificado', 'RUC'),
-  gas: pick('DNI', 'Antecedentes', 'Taller o certificado', 'RUC'),
-  moto: pick('DNI', 'Antecedentes', 'Taller o certificado'),
-  battery: pick('DNI', 'Antecedentes'),
-  tire: pick('DNI', 'Antecedentes'),
+  driver: pick('DNI', 'Licencia de conducir'),
+  locksmith: pick('DNI', 'RUC'),
+  mechanic: pick('DNI', 'Taller o certificado', 'RUC'),
+  electric: pick('DNI', 'Taller o certificado', 'RUC'),
+  gas: pick('DNI', 'Taller o certificado', 'RUC'),
+  moto: pick('DNI', 'Taller o certificado'),
+  battery: pick('DNI'),
+  tire: pick('DNI'),
 };
 
 export function providerChecks(serviceId: string | undefined) {

@@ -37,7 +37,7 @@ import {
 } from '@/lib/format';
 import type { MapMarker } from '@/lib/map-html';
 import { useRoute } from '@/lib/route';
-import { driverChecks } from '@/lib/service-forms';
+import { driverChecks, PROVIDER_DECLARATION } from '@/lib/service-forms';
 import { unwrap, usePolling } from '@/lib/polling';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
@@ -77,6 +77,7 @@ export default function ProviderRequest() {
   const [paidWith, setPaidWith] = useState<PayMethod>('cash');
   const [code, setCode] = useState('');
   const [confirmRelease, setConfirmRelease] = useState(false);
+  const [declared, setDeclared] = useState(false);
   const [pricing, setPricing] = useState(false);
   const [newAmount, setNewAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -180,6 +181,11 @@ export default function ProviderRequest() {
       setError('Para enviar ofertas primero sube tu foto: vuelve al inicio y toca "Subir mi foto".');
       return;
     }
+    const declaration = PROVIDER_DECLARATION[data?.request?.service_type_id ?? ''];
+    if (declaration && !declared) {
+      setError('Para ofertar en este servicio debes aceptar la declaración.');
+      return;
+    }
     const value = Number(amount.replace(',', '.'));
     const minutes = Number(eta);
     if (!Number.isFinite(value) || value <= 0 || value > 99999) {
@@ -208,7 +214,7 @@ export default function ProviderRequest() {
       provider_id: userId,
       amount: Math.round(value * 100) / 100,
       eta_minutes: minutes,
-      note: note.trim(),
+      note: [note.trim(), declaration ? '✓ Aceptó la declaración de conductor.' : ''].filter(Boolean).join(' '),
     });
     setBusy(false);
     if (insertError) {
@@ -478,6 +484,16 @@ export default function ProviderRequest() {
             placeholder="Ej. Incluye traslado hasta 10 km"
             multiline
           />
+          {PROVIDER_DECLARATION[request.service_type_id] ? (
+            <Card highlight>
+              <Text style={styles.note}>{PROVIDER_DECLARATION[request.service_type_id]}</Text>
+              <Choice
+                options={[{ id: 'yes', label: 'Acepto esta declaración' }]}
+                selected={declared ? ['yes'] : []}
+                onToggle={() => setDeclared((value) => !value)}
+              />
+            </Card>
+          ) : null}
         </>
       ) : null}
 
