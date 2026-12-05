@@ -23,7 +23,7 @@ import type { Offer, Provider, ServiceRequest, VerificationStatus } from '@/lib/
 const VERIFICATION: Record<VerificationStatus, { label: string; detail: string; color: string }> = {
   pending: {
     label: 'En revisión',
-    detail: 'Sube tus documentos para que verifiquemos tu cuenta. Cuando te aprobemos podrás recibir solicitudes.',
+    detail: 'Sube tu foto y los documentos que tengas. Cuando te aprobemos podrás recibir solicitudes.',
     color: Colors.warning,
   },
   approved: {
@@ -39,7 +39,7 @@ const VERIFICATION: Record<VerificationStatus, { label: string; detail: string; 
 };
 
 export default function ProviderHome() {
-  const { session, signOut } = useAuth();
+  const { session, profile, signOut } = useAuth();
   const userId = session?.user.id ?? '';
   const { services } = useServiceTypes();
   const [toggling, setToggling] = useState(false);
@@ -47,7 +47,7 @@ export default function ProviderHome() {
     const provider = unwrap(
       await supabase
         .from('providers')
-        .select('id, business_name, verification_status, is_available, rating_avg, rating_count')
+        .select('id, business_name, verification_status, is_available, rating_avg, rating_count, doc_types')
         .eq('id', userId)
         .maybeSingle(),
     ) as Provider;
@@ -99,6 +99,7 @@ export default function ProviderHome() {
   const { provider, serviceCount, requests, offers } = data;
   const verification = VERIFICATION[provider.verification_status];
   const approved = provider.verification_status === 'approved';
+  const hasPhoto = Boolean(profile?.photo_path);
   const offerByRequest = new Map(offers.map((offer) => [offer.request_id, offer]));
 
   const jobs = requests.filter(
@@ -151,6 +152,17 @@ export default function ProviderHome() {
     <Screen>
       <Brand />
       <Title>{provider.business_name || 'Mi negocio'}</Title>
+
+      {!hasPhoto ? (
+        <Card highlight>
+          <Text style={styles.verification}>Falta tu foto</Text>
+          <Text style={styles.verificationDetail}>
+            Es obligatoria: sin tu foto no puedes enviar ofertas. El chofer la verá junto a tu
+            oferta para saber quién llegará.
+          </Text>
+          <Button label="Subir mi foto" onPress={() => router.push('/photo')} />
+        </Card>
+      ) : null}
 
       {!approved ? (
         <Card>
@@ -229,7 +241,7 @@ export default function ProviderHome() {
         onPress={() => router.push('/provider/services')}
       />
       <Button
-        label="Mis documentos"
+        label={`Mis documentos (${provider.doc_types?.length ?? 0} subidos)`}
         variant="secondary"
         onPress={() => router.push('/provider/documents')}
       />

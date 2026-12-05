@@ -28,7 +28,7 @@ type LocationState =
 
 export default function NewRequest() {
   const { service: serviceId } = useLocalSearchParams<{ service: string }>();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const { services, failed } = useServiceTypes();
 
   const [location, setLocation] = useState<LocationState>({ kind: 'loading' });
@@ -69,6 +69,20 @@ export default function NewRequest() {
     );
   }
 
+  if (profile && !profile.photo_path) {
+    return (
+      <Screen>
+        <BackLink />
+        <Title>Primero, tu foto</Title>
+        <Subtitle>
+          Para pedir ayuda necesitas una foto tuya. Así quien vaya a auxiliarte podrá reconocerte, y
+          tú verás la suya. Se hace una sola vez.
+        </Subtitle>
+        <Button label="Subir mi foto" onPress={() => router.push('/photo')} />
+      </Screen>
+    );
+  }
+
   async function submit() {
     if (location.kind !== 'ready' || !session || !service) return;
     if (address.trim().length < 5) {
@@ -95,6 +109,8 @@ export default function NewRequest() {
       setError(
         insertError?.code === '23505'
           ? 'Ya tienes una solicitud en curso. Vuelve al inicio para verla.'
+          : insertError?.code === '42501'
+            ? 'Para pedir ayuda primero sube tu foto en "Mi cuenta".'
           : 'No pudimos enviar tu solicitud. Revisa tu conexión e inténtalo de nuevo.',
       );
       return;
@@ -121,7 +137,7 @@ export default function NewRequest() {
               onMove={(coords) => setLocation({ kind: 'ready', coords })}
               height={320}
             />
-            <Text style={styles.hint}>Mueve el mapa con el dedo hasta que el pin quede justo donde estás.</Text>
+            <Text style={styles.hint}>Arrastra el pin rojo con un dedo, o toca el punto exacto donde estás. Con dos dedos acercas o alejas el mapa.</Text>
           </>
         ) : location.kind === 'error' ? (
           <>

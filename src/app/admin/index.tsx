@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { Avatar } from '@/components/avatar';
 import { ratingSummary } from '@/components/rating';
 import {
   Brand,
@@ -84,6 +85,18 @@ export default function AdminHome() {
       });
   };
 
+  const removeDocument = (providerId: string, docType: string) => {
+    setBusy(providerId + docType);
+    setError('');
+    supabase
+      .rpc('admin_remove_document', { provider: providerId, doc: docType })
+      .then(({ error: failure }) => {
+        setBusy('');
+        if (failure) setError('No se pudo descartar el documento. Inténtalo de nuevo.');
+        refresh();
+      });
+  };
+
   const openDocument = (path: string) =>
     documentUrl(path)
       .then((url) => Linking.openURL(url))
@@ -94,8 +107,8 @@ export default function AdminHome() {
       <Brand />
       <Title>Administración</Title>
       <Subtitle>
-        Revisa a cada proveedor antes de aprobarlo: llámalo y confirma sus datos. Solo los aprobados
-        reciben solicitudes.
+        Revisa a cada proveedor antes de aprobarlo: mira su foto, llámalo y confirma sus datos. Si un
+        documento no corresponde, descártalo: pierde ese check ante los choferes.
       </Subtitle>
       {error ? <ErrorText>{error}</ErrorText> : null}
 
@@ -110,7 +123,10 @@ export default function AdminHome() {
             {list.length === 0 ? <Subtitle>{section.empty}</Subtitle> : null}
             {list.map((provider) => (
               <Card key={provider.id} highlight={section.status === 'pending'}>
-                <Text style={styles.name}>{provider.business_name || 'Sin nombre de negocio'}</Text>
+                <View style={styles.person}>
+                  <Avatar userId={provider.id} size={64} />
+                  <Text style={styles.name}>{provider.business_name || 'Sin nombre de negocio'}</Text>
+                </View>
                 <Detail label="Responsable" value={provider.full_name} />
                 <Detail label="Celular" value={provider.phone} />
                 <Detail label="Correo" value={provider.email} />
@@ -131,12 +147,27 @@ export default function AdminHome() {
                 {data.documents
                   .filter((document) => document.provider_id === provider.id)
                   .map((document) => (
-                    <Button
-                      key={document.doc_type}
-                      label={`Ver ${docLabel(document.doc_type)}`}
-                      variant="secondary"
-                      onPress={() => void openDocument(document.path)}
-                    />
+                    <View key={document.doc_type} style={styles.document}>
+                      <Text style={styles.documentName}>✓ {docLabel(document.doc_type)}</Text>
+                      <View style={styles.documentActions}>
+                        <View style={styles.action}>
+                          <Button
+                            label="Ver"
+                            variant="secondary"
+                            onPress={() => void openDocument(document.path)}
+                          />
+                        </View>
+                        <View style={styles.action}>
+                          <Button
+                            label="Descartar"
+                            variant="secondary"
+                            loading={busy === provider.id + document.doc_type}
+                            disabled={busy !== ''}
+                            onPress={() => removeDocument(provider.id, document.doc_type)}
+                          />
+                        </View>
+                      </View>
+                    </View>
                   ))}
                 {data.documents.every((document) => document.provider_id !== provider.id) ? (
                   <Detail label="Documentos" value="Aún no subió ninguno" />
@@ -179,5 +210,10 @@ export default function AdminHome() {
 const styles = StyleSheet.create({
   section: { gap: Spacing.sm },
   heading: { fontSize: 18, fontWeight: '700', color: Colors.text },
-  name: { fontSize: 17, fontWeight: '700', color: Colors.text },
+  name: { flex: 1, fontSize: 17, fontWeight: '700', color: Colors.text },
+  person: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  document: { gap: Spacing.xs },
+  documentName: { fontSize: 15, fontWeight: '700', color: Colors.success },
+  documentActions: { flexDirection: 'row', gap: Spacing.sm },
+  action: { flex: 1 },
 });

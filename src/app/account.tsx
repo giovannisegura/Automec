@@ -1,7 +1,8 @@
-import { Link, Redirect } from 'expo-router';
+import { Link, Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Avatar } from '@/components/avatar';
 import { CheckRow } from '@/components/consent';
 import {
   BackLink,
@@ -17,6 +18,7 @@ import { OPERATOR } from '@/constants/legal';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { removeDocuments } from '@/lib/documents';
+import { removeProfilePhoto } from '@/lib/photo';
 import { supabase } from '@/lib/supabase';
 
 export default function Account() {
@@ -49,7 +51,10 @@ export default function Account() {
     }
     // La cuenta ya no existe en el servidor: solo queda cerrar la sesión de este dispositivo.
     // Con la cuenta ya eliminada, se borran también las fotos de sus documentos.
-    if (session) await removeDocuments(session.user.id).catch(() => undefined);
+    if (session) {
+      await removeDocuments(session.user.id).catch(() => undefined);
+      await removeProfilePhoto(session.user.id).catch(() => undefined);
+    }
     await supabase.auth.signOut({ scope: 'local' });
   }
 
@@ -57,6 +62,19 @@ export default function Account() {
     <Screen>
       <BackLink />
       <Title>Mi cuenta</Title>
+
+      {profile.role !== 'admin' ? (
+        <Card highlight={!profile.photo_path}>
+          <View style={styles.photo}>
+            <Avatar userId={session.user.id} size={84} version={profile.photo_path ?? ''} />
+          </View>
+          <Button
+            label={profile.photo_path ? 'Cambiar mi foto' : 'Subir mi foto (obligatoria)'}
+            variant={profile.photo_path ? 'secondary' : 'primary'}
+            onPress={() => router.push('/photo')}
+          />
+        </Card>
+      ) : null}
 
       <Card>
         <Detail label="Nombre" value={profile.full_name} />
@@ -125,6 +143,7 @@ export default function Account() {
 }
 
 const styles = StyleSheet.create({
+  photo: { alignItems: 'center' },
   link: {
     fontSize: 16,
     fontWeight: '600',

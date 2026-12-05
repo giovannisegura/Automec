@@ -10,6 +10,8 @@ export type Profile = {
   accepted_privacy_version: string | null;
   provider_declaration_at: string | null;
   marketing_opt_in: boolean;
+  /** Foto de la persona; obligatoria para pedir u ofrecer servicios. */
+  photo_path: string | null;
 };
 
 export type Provider = {
@@ -19,6 +21,8 @@ export type Provider = {
   is_available: boolean;
   rating_avg: number | null;
   rating_count: number;
+  /** Documentos que presentó (solo los nombres; el chofer los ve como checks). */
+  doc_types: string[];
 };
 
 export type ServiceType = {

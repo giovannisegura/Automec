@@ -13,6 +13,8 @@ import {
   Subtitle,
   Title,
 } from '@/components/ui';
+import { Avatar } from '@/components/avatar';
+import { DocChecks } from '@/components/checks';
 import { MapView } from '@/components/map-view';
 import { RatingCard, ratingSummary } from '@/components/rating';
 import { Colors, Spacing } from '@/constants/theme';
@@ -39,6 +41,7 @@ type ProviderRow = {
   lng: number | null;
   rating_avg: number | null;
   rating_count: number;
+  doc_types: string[];
 };
 
 export default function DriverRequest() {
@@ -61,11 +64,12 @@ export default function DriverRequest() {
     const names = new Map<string, string>();
     const reputations = new Map<string, string>();
     const positions = new Map<string, Coords>();
+    const documents = new Map<string, string[]>();
     if (offers.length > 0) {
       const providers = unwrap(
         await supabase
           .from('providers')
-          .select('id, business_name, lat, lng, rating_avg, rating_count')
+          .select('id, business_name, lat, lng, rating_avg, rating_count, doc_types')
           .in(
             'id',
             offers.map((offer) => offer.provider_id),
@@ -73,6 +77,7 @@ export default function DriverRequest() {
       ) as ProviderRow[];
       for (const provider of providers) {
         names.set(provider.id, provider.business_name);
+        documents.set(provider.id, provider.doc_types ?? []);
         reputations.set(provider.id, ratingSummary(provider.rating_avg, provider.rating_count));
         if (provider.lat !== null && provider.lng !== null) {
           positions.set(provider.id, { lat: provider.lat, lng: provider.lng });
@@ -111,6 +116,7 @@ export default function DriverRequest() {
       names,
       reputations,
       positions,
+      documents,
       accepted,
       contact,
       providerCoords,
@@ -139,6 +145,7 @@ export default function DriverRequest() {
     names,
     reputations,
     positions,
+    documents,
     accepted,
     contact,
     providerCoords,
@@ -223,7 +230,11 @@ export default function DriverRequest() {
 
       {accepted ? (
         <Card>
-          <Text style={styles.offerName}>{names.get(accepted.provider_id) || 'Proveedor'}</Text>
+          <View style={styles.person}>
+            <Avatar userId={accepted.provider_id} size={72} />
+            <Text style={styles.offerName}>{names.get(accepted.provider_id) || 'Proveedor'}</Text>
+          </View>
+          <DocChecks docTypes={documents.get(accepted.provider_id) ?? []} />
           <Detail label="Monto acordado" value={formatSoles(accepted.amount)} />
           <Detail label="Llegada estimada" value={`${accepted.eta_minutes} min`} />
           <Detail label="Atiende" value={contact?.full_name ?? ''} />
@@ -262,6 +273,7 @@ export default function DriverRequest() {
           {pending.map((offer) => (
             <Card key={offer.id}>
               <View style={styles.offerHeader}>
+                <Avatar userId={offer.provider_id} size={52} />
                 <Text style={styles.offerName}>{names.get(offer.provider_id) || 'Proveedor'}</Text>
                 <Text style={styles.offerAmount}>{formatSoles(offer.amount)}</Text>
               </View>
@@ -273,6 +285,7 @@ export default function DriverRequest() {
               </Text>
               <Text style={styles.offerEta}>Llega en {offer.eta_minutes} min</Text>
               {offer.note ? <Text style={styles.offerNote}>{offer.note}</Text> : null}
+              <DocChecks docTypes={documents.get(offer.provider_id) ?? []} />
               <Button
                 label="Aceptar esta oferta"
                 onPress={() => void accept(offer.id)}
@@ -318,6 +331,7 @@ export default function DriverRequest() {
 }
 
 const styles = StyleSheet.create({
+  person: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   status: { fontSize: 20, fontWeight: '700', color: Colors.text },
   statusDetail: { fontSize: 15, lineHeight: 21, color: Colors.text },
   offerHeader: {

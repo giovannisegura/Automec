@@ -6,8 +6,8 @@ export type MapMarker = Coords & {
   emoji: string;
   label?: string;
   /**
-   * Si es verdadero, el mapa funciona como selector: el pin queda fijo en el centro
-   * y la persona mueve el mapa por debajo para corregir su posición.
+   * Si es verdadero, la persona puede corregir la posición: arrastra el pin con un
+   * dedo o toca el punto exacto del mapa.
    */
   draggable?: boolean;
 };
@@ -46,23 +46,21 @@ export function buildMapHtml(initial: MapMarker[]) {
     box-sizing: border-box; display: flex; align-items: center; justify-content: center;
     font-size: 22px; line-height: 1; box-shadow: 0 4px 12px rgba(11,11,15,.3); user-select: none;
   }
-  /* Selector de ubicación: el pin queda fijo en el centro y se mueve el mapa. */
-  #picker {
-    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%);
-    pointer-events: none; z-index: 5; transition: transform .15s ease;
+  /* Pin que se arrastra: zona de toque grande para agarrarlo fácil con el dedo. */
+  .grab {
+    width: 84px; height: 92px; display: flex; align-items: flex-end; justify-content: center;
+    cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .grab svg {
+    display: block; transform-origin: 50% 100%; transition: transform .12s ease;
     filter: drop-shadow(0 4px 6px rgba(11,11,15,.35));
   }
-  #picker.moving { transform: translate(-50%, -118%); }
-  #picker-dot {
-    position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
-    border-radius: 50%; background: rgba(11,11,15,.35); pointer-events: none; z-index: 4;
-  }
+  .grab.moving svg { transform: scale(1.25) translateY(-6px); }
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="picker-dot" hidden></div>
-<div id="picker" hidden></div>
 <script src="${MAPLIBRE}/maplibre-gl.js"></script>
 <script>
   var initial = ${toScript(initial)};
@@ -75,6 +73,11 @@ export function buildMapHtml(initial: MapMarker[]) {
     attributionControl: { compact: true }
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+  // Dos dedos acercan o alejan; sin girar ni inclinar, para que el mapa no se desoriente.
+  map.dragRotate.disable();
+  map.touchPitch.disable();
+  map.touchZoomRotate.enable();
+  map.touchZoomRotate.disableRotation();
 
   // Nombres de calles y lugares en español (o el nombre local si no hay traducción).
   map.on('load', function () {
@@ -90,20 +93,23 @@ export function buildMapHtml(initial: MapMarker[]) {
   var PIN_EMOJI = '\uD83D\uDCCD';
   var PIN_SVG = '<svg width="38" height="50" viewBox="0 0 38 50"><path d="M19 49C17 46 2 33 2 19a17 17 0 1 1 34 0c0 14-15 27-17 30z" fill="#E11D2E" stroke="#fff" stroke-width="2.5"/><circle cx="19" cy="19" r="6.5" fill="#fff"/></svg>';
 
-  // Selector de ubicación (pines "movibles"): se arrastra el mapa, no el pin.
+  // Pin movible: se arrastra con un dedo, o se toca el punto exacto del mapa.
   var picking = initial.filter(function (m) { return m.draggable; })[0];
   if (picking) {
-    var pickerEl = document.getElementById('picker');
-    pickerEl.innerHTML = PIN_SVG;
-    pickerEl.hidden = false;
-    document.getElementById('picker-dot').hidden = false;
+    var grabEl = document.createElement('div');
+    grabEl.className = 'grab';
+    grabEl.innerHTML = PIN_SVG.replace('width="38" height="50"', 'width="46" height="60"');
+    var picker = new maplibregl.Marker({ element: grabEl, anchor: 'bottom', draggable: true })
+      .setLngLat([picking.lng, picking.lat])
+      .addTo(map);
     map.jumpTo({ center: [picking.lng, picking.lat], zoom: 16 });
-    map.on('movestart', function () { pickerEl.className = 'moving'; });
-    map.on('moveend', function () {
-      pickerEl.className = '';
-      var c = map.getCenter();
+    var report = function () {
+      var c = picker.getLngLat();
       send({ type: 'move', id: picking.id, lat: c.lat, lng: c.lng });
-    });
+    };
+    picker.on('dragstart', function () { grabEl.className = 'grab moving'; });
+    picker.on('dragend', function () { grabEl.className = 'grab'; report(); });
+    map.on('click', function (event) { picker.setLngLat(event.lngLat); report(); });
   }
 
   // Línea del trayecto: continua si sigue las calles, punteada si es solo referencia.

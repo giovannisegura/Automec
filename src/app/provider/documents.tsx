@@ -5,7 +5,7 @@ import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { BackLink, Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { DOCS, documentUrl, isRequired, uploadDocument, type DocType } from '@/lib/documents';
+import { DOCS, documentUrl, uploadDocument, type DocType } from '@/lib/documents';
 import { unwrap, usePolling } from '@/lib/polling';
 import { supabase } from '@/lib/supabase';
 
@@ -21,10 +21,7 @@ export default function ProviderDocuments() {
     const documents = unwrap(
       await supabase.from('provider_documents').select('doc_type, path').eq('provider_id', userId),
     ) as Row[];
-    const services = unwrap(
-      await supabase.from('provider_services').select('service_type_id').eq('provider_id', userId),
-    ) as { service_type_id: string }[];
-    return { documents, serviceIds: services.map((item) => item.service_type_id) };
+    return { documents };
   }, 30000);
 
   if (!data) {
@@ -78,24 +75,23 @@ export default function ProviderDocuments() {
   }
 
   const uploaded = new Map(data.documents.map((row) => [row.doc_type, row.path]));
-  const missing = DOCS.filter(
-    (spec) => isRequired(spec, data.serviceIds) && !uploaded.has(spec.type),
-  ).length;
+  const count = DOCS.filter((spec) => uploaded.has(spec.type)).length;
 
   return (
     <Screen>
       <BackLink />
       <Title>Mis documentos</Title>
       <Subtitle>
-        Los revisamos para verificar tu cuenta. Solo los ve el equipo de Automec; no se muestran a
-        los choferes.
+        Ninguno es obligatorio, pero cada documento que subas aparece como un check ✓ junto a tus
+        ofertas. El chofer solo ve el check, nunca la foto: con más checks, más confianza y más
+        trabajos.
       </Subtitle>
 
-      <Card highlight={missing > 0}>
+      <Card highlight={count < DOCS.length}>
         <Text style={styles.summary}>
-          {missing === 0
-            ? '✓ Ya subiste todos los documentos obligatorios.'
-            : `Te ${missing === 1 ? 'falta 1 documento obligatorio' : `faltan ${missing} documentos obligatorios`}.`}
+          {count === DOCS.length
+            ? '✓ Tienes todos los checks.'
+            : `Tienes ${count} de ${DOCS.length} documentos.`}
         </Text>
       </Card>
 
@@ -103,13 +99,12 @@ export default function ProviderDocuments() {
 
       {DOCS.map((spec) => {
         const path = uploaded.get(spec.type);
-        const required = isRequired(spec, data.serviceIds);
         return (
           <Card key={spec.type}>
             <View style={styles.header}>
               <Text style={styles.name}>{spec.label}</Text>
-              <Text style={[styles.badge, path ? styles.done : required ? styles.pending : null]}>
-                {path ? 'Subido' : required ? 'Falta' : 'Opcional'}
+              <Text style={[styles.badge, path ? styles.done : null]}>
+                {path ? '✓ Subido' : 'Sin subir'}
               </Text>
             </View>
             <Text style={styles.hint}>{spec.hint}</Text>
@@ -150,6 +145,5 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   done: { color: Colors.success },
-  pending: { color: Colors.primary },
   hint: { fontSize: 14, lineHeight: 20, color: Colors.textSecondary },
 });

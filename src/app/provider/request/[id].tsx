@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import {
   BackLink,
@@ -14,6 +14,7 @@ import {
   Title,
 } from '@/components/ui';
 import { KeepAwake } from '@/components/keep-awake';
+import { Avatar } from '@/components/avatar';
 import { MapView } from '@/components/map-view';
 import { RatingCard } from '@/components/rating';
 import { Colors } from '@/constants/theme';
@@ -52,7 +53,7 @@ const NEXT_STEP: Partial<Record<RequestStatus, { status: RequestStatus; label: s
 
 export default function ProviderRequest() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const userId = session?.user.id ?? '';
   const { services } = useServiceTypes();
 
@@ -150,6 +151,10 @@ export default function ProviderRequest() {
   if (myCoords) markers.push({ id: 'me', emoji: '🚚', label: 'Tú', ...myCoords });
 
   async function sendOffer() {
+    if (profile && !profile.photo_path) {
+      setError('Para enviar ofertas primero sube tu foto: vuelve al inicio y toca "Subir mi foto".');
+      return;
+    }
     const value = Number(amount.replace(',', '.'));
     const minutes = Number(eta);
     if (!Number.isFinite(value) || value <= 0 || value > 99999) {
@@ -270,7 +275,12 @@ export default function ProviderRequest() {
 
       {mine && driver ? (
         <Card>
-          <Detail label="Chofer" value={driver.full_name} />
+          <View style={styles.person}>
+            <Avatar userId={request.driver_id} size={72} />
+            <View style={styles.personText}>
+              <Detail label="Chofer" value={driver.full_name} />
+            </View>
+          </View>
           {driver.phone && request.status !== 'completed' && request.status !== 'cancelled' ? (
             <Button
               label={`Llamar al ${driver.phone}`}
@@ -332,6 +342,8 @@ export default function ProviderRequest() {
 }
 
 const styles = StyleSheet.create({
+  person: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  personText: { flex: 1 },
   status: { fontSize: 20, fontWeight: '700', color: Colors.text },
   text: { fontSize: 15, lineHeight: 21, color: Colors.text },
 });

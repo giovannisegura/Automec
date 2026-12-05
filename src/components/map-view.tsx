@@ -37,6 +37,11 @@ export function MapView({ markers, route = null, onMove, height = 260 }: Props) 
         ref={ref}
         source={{ html }}
         originWhitelist={['*']}
+        // En Android evita que la pantalla se desplace mientras se toca el mapa:
+        // así funcionan arrastrar el pin y el zoom con dos dedos.
+        nestedScrollEnabled
+        overScrollMode="never"
+        setBuiltInZoomControls={false}
         onLoadEnd={() => setReady(true)}
         onMessage={(event) => {
           const message = parseMapMessage(event.nativeEvent.data);

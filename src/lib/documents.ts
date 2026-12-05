@@ -12,59 +12,31 @@ export type DocType =
   | 'vehicle_photo'
   | 'ruc';
 
-export type DocSpec = {
-  type: DocType;
-  label: string;
-  hint: string;
-  /** 'always': obligatorio para todos; 'vehicle': obligatorio si ofrece servicios con vehículo. */
-  required: 'always' | 'vehicle' | 'never';
-};
+export type DocSpec = { type: DocType; label: string; hint: string };
 
-/** Lo que se pide a cada proveedor para verificarlo. */
+/**
+ * Documentos que un proveedor puede presentar. Ninguno es obligatorio: cada uno que
+ * presenta aparece como un check ante el chofer, que nunca ve el documento en sí.
+ */
 export const DOCS: DocSpec[] = [
-  { type: 'dni_front', label: 'DNI (frente)', hint: 'Foto nítida, sin reflejos.', required: 'always' },
-  { type: 'dni_back', label: 'DNI (reverso)', hint: 'Foto nítida, sin reflejos.', required: 'always' },
-  {
-    type: 'selfie',
-    label: 'Foto tuya con tu DNI',
-    hint: 'Tu rostro y el DNI deben verse en la misma foto.',
-    required: 'always',
-  },
-  {
-    type: 'license',
-    label: 'Licencia de conducir',
-    hint: 'Vigente y de la categoría de tu vehículo.',
-    required: 'vehicle',
-  },
-  {
-    type: 'vehicle_card',
-    label: 'Tarjeta de propiedad',
-    hint: 'Tarjeta de identificación vehicular (TIVe).',
-    required: 'vehicle',
-  },
-  { type: 'soat', label: 'SOAT vigente', hint: 'Debe verse la placa y la fecha de vigencia.', required: 'vehicle' },
-  {
-    type: 'vehicle_photo',
-    label: 'Foto del vehículo',
-    hint: 'De frente o de costado, con la placa visible.',
-    required: 'vehicle',
-  },
-  {
-    type: 'ruc',
-    label: 'Ficha RUC',
-    hint: 'Opcional. Si tienes negocio formal, da más confianza.',
-    required: 'never',
-  },
+  { type: 'dni_front', label: 'DNI (frente)', hint: 'Foto nítida, sin reflejos.' },
+  { type: 'dni_back', label: 'DNI (reverso)', hint: 'Foto nítida, sin reflejos.' },
+  { type: 'license', label: 'Licencia de conducir', hint: 'Vigente y de la categoría de tu vehículo.' },
+  { type: 'vehicle_card', label: 'Tarjeta de propiedad', hint: 'Tarjeta de identificación vehicular (TIVe).' },
+  { type: 'soat', label: 'SOAT vigente', hint: 'Debe verse la placa y la fecha de vigencia.' },
+  { type: 'vehicle_photo', label: 'Foto del vehículo', hint: 'De frente o de costado, con la placa visible.' },
+  { type: 'ruc', label: 'Ficha RUC', hint: 'Si tienes negocio formal, da más confianza.' },
 ];
 
-/** Servicios que se prestan con un vehículo propio y exigen sus papeles. */
-const VEHICLE_SERVICES = ['tow', 'fuel'];
-
-export function isRequired(spec: DocSpec, serviceIds: string[]) {
-  if (spec.required === 'always') return true;
-  if (spec.required === 'vehicle') return serviceIds.some((id) => VEHICLE_SERVICES.includes(id));
-  return false;
-}
+/** Los checks que ve el chofer (el DNI cuenta como uno solo, con sus dos caras). */
+export const CHECKS: { label: string; types: DocType[] }[] = [
+  { label: 'DNI', types: ['dni_front', 'dni_back'] },
+  { label: 'Licencia de conducir', types: ['license'] },
+  { label: 'Tarjeta de propiedad', types: ['vehicle_card'] },
+  { label: 'SOAT', types: ['soat'] },
+  { label: 'Foto del vehículo', types: ['vehicle_photo'] },
+  { label: 'RUC', types: ['ruc'] },
+];
 
 export function docLabel(type: string) {
   return DOCS.find((spec) => spec.type === type)?.label ?? type;
