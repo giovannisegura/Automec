@@ -41,7 +41,7 @@ async function readProfile(id: string): Promise<LoadedProfile> {
   const { data, error } = await supabase
     .from('profiles')
     .select(
-      'id, role, full_name, phone, accepted_terms_version, accepted_privacy_version, provider_declaration_at, marketing_opt_in, photo_path, has_id',
+      'id, role, full_name, phone, accepted_terms_version, accepted_privacy_version, provider_declaration_at, marketing_opt_in, photo_path, has_id, doc_types, banned_at',
     )
     .eq('id', id)
     .maybeSingle();

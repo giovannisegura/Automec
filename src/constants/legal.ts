@@ -42,7 +42,8 @@ export const TERMS: LegalSection[] = [
     title: '3. Tu cuenta',
     paragraphs: [
       'Debes registrar datos verdaderos, incluido tu número de DNI o carné de extranjería, y mantenerlos actualizados. Eres responsable de lo que se haga con tu cuenta y de mantener tu contraseña en reserva.',
-      'Podemos suspender o cerrar cuentas que entreguen información falsa, incumplan estos Términos o pongan en riesgo a otras personas.',
+      'Cada persona puede tener una sola cuenta de chofer y una sola de proveedor, a su nombre y con su propio documento. Está prohibido prestar, alquilar o vender la cuenta, o usar el documento de otra persona.',
+      'Podemos suspender o cerrar cuentas que entreguen información falsa, incumplan estos Términos o pongan en riesgo a otras personas. Cuando una cuenta se bloquea por una falta grave, el número de documento y el celular de esa persona quedan registrados y no pueden volver a usarse para abrir otra cuenta.',
     ],
   },
   {
@@ -85,7 +86,7 @@ export const TERMS: LegalSection[] = [
   {
     title: '8. Foto, documentos y "checks"',
     paragraphs: [
-      'Para pedir u ofrecer un servicio es obligatorio subir una foto real y reciente de tu rostro. Además, choferes y proveedores pueden subir voluntariamente documentos (DNI, licencia de conducir, tarjeta de propiedad, SOAT y otros).',
+      'Para pedir u ofrecer un servicio es obligatorio subir una foto real y reciente de tu rostro y una foto del frente de tu DNI o carné de extranjería, cuyo número debe coincidir con el que registraste. Además, choferes y proveedores pueden subir voluntariamente otros documentos (licencia de conducir, tarjeta de propiedad, SOAT y otros).',
       'La foto y los documentos se piden con un único fin: dar seguridad a ambas partes. La otra persona nunca ve tus documentos: solo ve tu foto y una marca ("check") que indica qué documentos presentaste. Con esa información cada quien decide libremente si acepta una oferta o si ofrece su servicio.',
       'Un check indica únicamente que la persona subió una imagen de ese documento. Automec revisa a los proveedores antes de habilitarlos y puede descartar documentos que no correspondan, pero no certifica la autenticidad, vigencia ni validez de ningún documento, ni la identidad, los antecedentes o la conducta de ninguna persona. Esa revisión reduce riesgos; no es una garantía.',
       'Está prohibido subir fotos o documentos falsos, ajenos o adulterados. Quien lo haga responde personalmente por ello y su cuenta será cerrada.',
@@ -122,15 +123,19 @@ export const TERMS: LegalSection[] = [
     ],
   },
   {
-    title: '12. Calificaciones y conducta',
+    title: '12. Calificaciones, conducta y tratos por fuera de la aplicación',
     paragraphs: [
+      'Todo servicio que nace de una solicitud hecha en Automec debe acordarse, atenderse y terminarse dentro de la aplicación. Está prohibido —tanto para el chofer como para el proveedor— cancelar o abandonar una solicitud para realizar el mismo servicio por fuera, proponer o aceptar ese trato, cobrar un monto distinto del registrado en la aplicación, o usar los datos de contacto obtenidos en Automec para evitar la plataforma o su comisión.',
+      'Antes de que una oferta sea aceptada no se pueden intercambiar números de teléfono ni otros datos de contacto: la aplicación los comparte sola cuando corresponde.',
+      'Para proteger a la comunidad, Automec registra el momento y el motivo de las cancelaciones, la cercanía entre las partes al cancelar y los avisos de otros usuarios, y revisa esos casos. Quien incumpla esta regla pierde su cuenta de forma definitiva y no podrá volver a registrarse con su documento ni con su celular; además, el proveedor deberá pagar la comisión que correspondía al servicio. Si alguien te propone un trato por fuera, repórtalo desde la misma solicitud: reportar no te perjudica.',
+      'Si eliminas tu cuenta mientras tienes reportes o revisiones pendientes, tu número de documento queda retenido hasta que el caso se resuelva.',
       'Las calificaciones deben reflejar experiencias reales. Está prohibido usar la aplicación para fines ilícitos, acosar o amenazar a otras personas, publicar solicitudes u ofertas falsas, o intentar vulnerar la seguridad de la plataforma.',
     ],
   },
   {
     title: '13. Cancelaciones',
     paragraphs: [
-      'El chofer puede cancelar su solicitud mientras el trabajo no haya empezado. Si el proveedor ya se desplazó, las partes pueden acordar entre ellas una compensación por ese desplazamiento.',
+      'El chofer puede cancelar su solicitud mientras el trabajo no haya empezado; si ya aceptó una oferta, debe indicar el motivo. Si el proveedor ya se desplazó, las partes pueden acordar entre ellas una compensación por ese desplazamiento.',
       'Si el proveedor elegido no puede llegar, debe indicarlo en la aplicación: la solicitud vuelve a abrirse para que el chofer elija otra oferta. Hacerlo de forma repetida puede llevar al cierre de la cuenta.',
       'Las solicitudes no quedan abiertas indefinidamente: se cierran solas si pasan 3 horas sin que el chofer elija una oferta, o 12 horas sin que un servicio aceptado avance.',
     ],
@@ -173,8 +178,10 @@ export const PRIVACY: LegalSection[] = [
       'Foto del problema: si decides tomarla al pedir un servicio. Evita que aparezcan personas o datos que no quieras mostrar.',
       'Mensajes que intercambias con la otra parte dentro de la aplicación durante un servicio.',
       'Las declaraciones que aceptas al pedir o al ofrecer un servicio, y los reclamos o solicitudes que presentes.',
+      'Datos para prevenir fraudes: el motivo y el momento en que cancelas un servicio, la distancia entre chofer y proveedor al cancelar, y los reportes que otros usuarios hagan sobre ti.',
       'Foto de perfil: una foto de tu rostro, obligatoria para pedir u ofrecer servicios.',
-      'Documentos que decidas subir (son voluntarios): imágenes de tu DNI, licencia de conducir, tarjeta de propiedad, SOAT, foto del vehículo, ficha RUC, revisión técnica o foto del taller.',
+      'Foto del frente de tu DNI o carné de extranjería: obligatoria para pedir u ofrecer servicios; sirve para comprobar que el número que registraste es el tuyo.',
+      'Otros documentos que decidas subir (son voluntarios): reverso del DNI, licencia de conducir, tarjeta de propiedad, SOAT, foto del vehículo, ficha RUC, revisión técnica o foto del taller.',
       'Datos de pago: la forma de pago usada en cada servicio (efectivo, Yape o Plin), el monto y, en el caso de los proveedores, la comisión que corresponda. No recogemos datos de tarjetas ni de cuentas bancarias de los usuarios.',
       'Identificador de tu teléfono para enviarte notificaciones sobre tus servicios.',
     ],
@@ -209,6 +216,7 @@ export const PRIVACY: LegalSection[] = [
     title: '6. Cuánto tiempo los conservamos',
     paragraphs: [
       'Mientras tu cuenta esté activa. Si la eliminas, borramos tus datos de acceso y de contacto, tu foto y tus documentos, y conservamos los registros de los servicios realizados sin datos que te identifiquen, por el tiempo que exijan las obligaciones legales.',
+      'Excepción: si tu cuenta fue bloqueada por una falta grave, o la eliminas teniendo reportes o revisiones pendientes, conservamos únicamente tu número de documento y tu celular en una lista de bloqueo, con el solo fin de impedir un nuevo registro y prevenir fraudes. Puedes pedir la revisión de ese bloqueo por los canales de la sección 7.',
     ],
   },
   {

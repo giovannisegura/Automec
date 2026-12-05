@@ -51,6 +51,8 @@ const SECTIONS: { status: VerificationStatus; title: string; empty: string }[] =
 export default function AdminHome() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  /** Números de DNI ya consultados, para compararlos con la foto del documento. */
+  const [ids, setIds] = useState<Record<string, string>>({});
   const { data, failed, refresh } = usePolling(async () => {
     const providers = unwrap(await supabase.rpc('admin_list_providers')) as AdminProvider[];
     const documents = unwrap(
@@ -109,6 +111,12 @@ export default function AdminHome() {
       });
   };
 
+  const showId = (person: string) => {
+    supabase.rpc('admin_identity', { person }).then(({ data: doc }) => {
+      setIds((current) => ({ ...current, [person]: typeof doc === 'string' ? doc : 'No registrado' }));
+    });
+  };
+
   const openDocument = (path: string) =>
     documentUrl(path)
       .then((url) => Linking.openURL(url))
@@ -119,7 +127,7 @@ export default function AdminHome() {
       <Brand />
       <Title>Administración</Title>
       <Subtitle>
-        Revisa a cada proveedor antes de aprobarlo: mira su foto, llámalo y confirma sus datos. Si un
+        Revisa a cada proveedor antes de aprobarlo: mira su foto, llámalo y comprueba que el número de DNI que registró sea el de la foto de su DNI. Si un
         documento no corresponde, descártalo: pierde ese check ante los choferes.
       </Subtitle>
       {error ? <ErrorText>{error}</ErrorText> : null}
@@ -142,6 +150,11 @@ export default function AdminHome() {
                 <Detail label="Responsable" value={provider.full_name} />
                 <Detail label="Celular" value={provider.phone} />
                 <Detail label="Correo" value={provider.email} />
+                {ids[provider.id] ? (
+                  <Detail label="DNI registrado (compáralo con la foto)" value={ids[provider.id]} />
+                ) : (
+                  <Button label="Ver número de DNI" variant="secondary" onPress={() => showId(provider.id)} />
+                )}
                 <Detail
                   label="Servicios"
                   value={provider.services.join(', ') || 'Aún no eligió servicios'}
@@ -227,6 +240,7 @@ export default function AdminHome() {
       })}
 
       <Button label="Pagos y comisión" onPress={() => router.push('/admin/business')} />
+      <Button label="Alertas y bloqueos" variant="secondary" onPress={() => router.push('/admin/alerts')} />
       <Button label="Reportes" variant="secondary" onPress={() => router.push('/admin/reports')} />
       <Button
         label="Reclamos y solicitudes"

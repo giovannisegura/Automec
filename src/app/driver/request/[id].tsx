@@ -52,6 +52,15 @@ type ProviderRow = {
   pay_methods: string[];
 };
 
+/** Motivos para cancelar cuando ya se aceptó una oferta (el último queda como reporte). */
+const CANCEL_REASONS = [
+  'El proveedor demora demasiado',
+  'Ya resolví el problema',
+  'Pedí el servicio por error',
+  'El proveedor me pidió cancelar o pagar por fuera',
+  'Otro motivo',
+];
+
 export default function DriverRequest() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
@@ -271,11 +280,12 @@ export default function DriverRequest() {
     refresh();
   }
 
-  async function cancel() {
+  async function cancel(reason = '') {
     setBusy('cancel');
     setError(null);
     const { error: rpcError } = await supabase.rpc('cancel_request', {
       request: id,
+      reason,
     });
     setBusy(null);
     setConfirmCancel(false);
@@ -453,7 +463,8 @@ export default function DriverRequest() {
               <Text style={styles.offerNote}>
                 Al aceptar, tú y el proveedor verán el nombre y el celular del otro para coordinar
                 por llamada o WhatsApp. El acuerdo y el pago son directos entre ustedes: Automec
-                solo los conecta y no hace reembolsos.
+                solo los conecta y no hace reembolsos. El servicio se acuerda y se termina dentro de la
+                app: quien lo arregla por fuera pierde su cuenta.
               </Text>
               <Button
                 label="Aceptar esta oferta"
@@ -471,12 +482,29 @@ export default function DriverRequest() {
       {canCancel ? (
         confirmCancel ? (
           <Card>
-            <Text style={styles.statusDetail}>¿Seguro que quieres cancelar la solicitud?</Text>
-            <Button
-              label="Sí, cancelar"
-              onPress={() => void cancel()}
-              loading={busy === 'cancel'}
-            />
+            {request.status === 'open' ? (
+              <>
+                <Text style={styles.statusDetail}>¿Seguro que quieres cancelar la solicitud?</Text>
+                <Button label="Sí, cancelar" onPress={() => void cancel()} loading={busy === 'cancel'} />
+              </>
+            ) : (
+              <>
+                <Text style={styles.statusDetail}>
+                  Ya hay un proveedor en camino. ¿Por qué cancelas? Si te pidió cancelar para cobrarte
+                  por fuera de la app, avísanos aquí: a ti no te pasa nada y nos ayudas a sacar a
+                  quien hace trampa.
+                </Text>
+                {CANCEL_REASONS.map((reason) => (
+                  <Button
+                    key={reason}
+                    label={reason}
+                    variant="secondary"
+                    disabled={busy !== null}
+                    onPress={() => void cancel(reason)}
+                  />
+                ))}
+              </>
+            )}
             <Button
               label="No, continuar"
               variant="secondary"

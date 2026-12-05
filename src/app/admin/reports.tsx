@@ -24,6 +24,8 @@ type Report = {
 export default function AdminReports() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  /** Reporte cuyo bloqueo se está confirmando. */
+  const [banning, setBanning] = useState('');
   /** Documentos ya consultados (por si hay que identificar a alguien ante la autoridad). */
   const [ids, setIds] = useState<Record<string, string>>({});
   const { data, failed, refresh } = usePolling(
@@ -58,14 +60,27 @@ export default function AdminReports() {
     });
   };
 
+  const ban = (report: Report) => {
+    setBusy('ban' + report.id);
+    setError('');
+    supabase
+      .rpc('admin_ban_user', { person: report.reported_id, reason: `Reporte: ${report.reason}`.slice(0, 300) })
+      .then(({ error: failure }) => {
+        setBusy('');
+        setBanning('');
+        if (failure) setError('No se pudo bloquear. Inténtalo de nuevo.');
+        refresh();
+      });
+  };
+
   const open = data.filter((report) => !report.resolved);
   return (
     <Screen>
       <BackLink />
       <Title>Reportes</Title>
       <Subtitle>
-        Llama a ambas personas antes de decidir. A un proveedor puedes quitarle la aprobación desde
-        el inicio de Administración.
+        Llama a ambas personas antes de decidir. Si se comprueba que alguien pidió
+        arreglar por fuera de la app, bloquéalo: su DNI y su celular no podrán volver a registrarse.
       </Subtitle>
       {error ? <ErrorText>{error}</ErrorText> : null}
       {open.length === 0 ? <Subtitle>No hay reportes pendientes.</Subtitle> : null}
@@ -105,6 +120,21 @@ export default function AdminReports() {
                 disabled={busy !== ''}
                 onPress={() => resolve(report.id)}
               />
+              {banning === report.id ? (
+                <Button
+                  label="Confirmar: bloquear cuenta, DNI y celular"
+                  loading={busy === 'ban' + report.id}
+                  disabled={busy !== ''}
+                  onPress={() => ban(report)}
+                />
+              ) : (
+                <Button
+                  label="Bloquear al reportado"
+                  variant="secondary"
+                  disabled={busy !== ''}
+                  onPress={() => setBanning(report.id)}
+                />
+              )}
             </>
           )}
         </Card>

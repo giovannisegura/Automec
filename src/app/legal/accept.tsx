@@ -37,6 +37,8 @@ export default function AcceptLegal() {
         setError(
           idError.message.includes('DOCUMENTO_EN_USO')
             ? 'Ese documento ya está registrado en otra cuenta. Si es un error, escríbenos.'
+            : idError.message.includes('DOCUMENTO_BLOQUEADO')
+              ? 'Ese documento o celular fue bloqueado por incumplir las reglas de Automec y no puede registrarse. Si crees que es un error, escríbenos.'
             : 'No se pudo guardar tu documento. Revisa tu conexión e inténtalo de nuevo.',
         );
         return;

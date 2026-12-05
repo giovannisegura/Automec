@@ -26,7 +26,7 @@ type Doubt = { type: DocType; asset: Asset; message: string };
 /** Pantalla "Mis documentos", igual para quien pide ayuda y para quien la ofrece. */
 export function DocumentsScreen({ owner }: { owner: DocOwner }) {
   const docs = owner === 'driver' ? DRIVER_DOCS : DOCS;
-  const { session } = useAuth();
+  const { session, reloadProfile } = useAuth();
   const userId = session?.user.id ?? '';
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -39,7 +39,9 @@ export function DocumentsScreen({ owner }: { owner: DocOwner }) {
         .select('*')
         .eq(owner === 'driver' ? 'driver_id' : 'provider_id', userId),
     ) as Row[];
-    return { documents };
+    // Mi número de DNI, para comprobar que la foto del DNI sea de ese mismo documento.
+    const identity = await supabase.from('identities').select('doc_number').eq('user_id', userId).maybeSingle();
+    return { documents, dni: (identity.data?.doc_number as string | undefined) ?? null };
   }, 30000);
 
   if (!data) {
@@ -73,14 +75,16 @@ export function DocumentsScreen({ owner }: { owner: DocOwner }) {
     setBusy(type);
     setDoubt(null);
     // Antes de subirla, el teléfono lee la foto y comprueba que sea ese documento.
-    const check = await checkDocument(type, asset.uri);
+    const check = await checkDocument(type, asset.uri, data?.dni);
     if (check !== 'ok') {
       const name = docLabel(type);
       setDoubt({
         type,
         asset,
         message:
-          check === 'unreadable'
+          check === 'wrong_number'
+            ? `En esa foto no logramos leer el número de DNI que registraste (termina en ${data?.dni?.slice(-3) ?? '···'}). Debe ser TU DNI, con el número bien visible.`
+            : check === 'unreadable'
             ? `No pudimos leer la foto de "${name}". Tómala de nuevo con buena luz, sin reflejos y con el documento completo.`
             : `Esa foto no parece ser "${name}". Revisa que sea el documento correcto y que se lea bien.`,
       });
@@ -104,6 +108,8 @@ export function DocumentsScreen({ owner }: { owner: DocOwner }) {
     }
     setBusy('');
     refresh();
+    // Con el DNI subido se habilita pedir u ofertar.
+    if (type === 'dni_front') void reloadProfile();
   }
 
   async function view(path: string) {
@@ -126,8 +132,8 @@ export function DocumentsScreen({ owner }: { owner: DocOwner }) {
       <Title>Mis documentos</Title>
       <Subtitle>
         {owner === 'driver'
-          ? 'Ninguno es obligatorio. Cada documento que subas aparece como un check ✓ ante quien va a auxiliarte: solo ve el check, nunca la foto. Con más checks, más proveedores querrán atenderte.'
-          : 'Ninguno es obligatorio, pero cada documento que subas aparece como un check ✓ junto a tus ofertas. El chofer solo ve el check, nunca la foto: con más checks, más confianza y más trabajos.'}
+          ? 'Solo la foto de tu DNI (frente) es obligatoria: comprueba que eres tú y que el número coincide con el que registraste. Cada documento que subas aparece como un check ✓ ante quien va a auxiliarte: solo ve el check, nunca la foto. Con más checks, más proveedores querrán atenderte.'
+          : 'La foto de tu DNI (frente) es obligatoria para ofertar: comprueba que eres tú. Además, cada documento que subas aparece como un check ✓ junto a tus ofertas. El chofer solo ve el check, nunca la foto: con más checks, más confianza y más trabajos.'}
       </Subtitle>
 
       <Card highlight={count < docs.length}>

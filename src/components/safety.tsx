@@ -21,8 +21,9 @@ export function SafetyCard({ requestId, who, active }: Props) {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
 
-  async function send() {
-    if (reason.trim().length < 5) {
+  async function send(fixed?: string) {
+    const text = fixed ?? reason.trim();
+    if (text.length < 5) {
       setError('Cuéntanos en pocas palabras qué pasó.');
       return;
     }
@@ -30,7 +31,7 @@ export function SafetyCard({ requestId, who, active }: Props) {
     setError('');
     const { error: failure } = await supabase.rpc('report_user', {
       request: requestId,
-      reason: reason.trim(),
+      reason: text,
     });
     setBusy(false);
     if (failure && failure.code !== '23505') {
@@ -68,7 +69,21 @@ export function SafetyCard({ requestId, who, active }: Props) {
           <Button label="Enviar reporte" loading={busy} onPress={() => void send()} />
         </>
       ) : (
-        <Button label={`Reportar al ${who}`} variant="secondary" onPress={() => setOpen(true)} />
+        <>
+          <Text style={styles.text}>
+            Todo se acuerda y se termina dentro de Automec. Si el {who} te pide cancelar para
+            arreglar por fuera, avísanos: quien lo hace pierde su cuenta y no puede volver a
+            registrarse con su DNI.
+          </Text>
+          {error ? <ErrorText>{error}</ErrorText> : null}
+          <Button
+            label="Me pidió arreglar por fuera de la app"
+            variant="secondary"
+            loading={busy}
+            onPress={() => void send(`El ${who} me pidió cancelar o arreglar por fuera de la app`)}
+          />
+          <Button label={`Reportar al ${who} por otro motivo`} variant="secondary" onPress={() => setOpen(true)} />
+        </>
       )}
     </Card>
   );

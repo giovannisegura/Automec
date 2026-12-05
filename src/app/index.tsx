@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 
 import { Button, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -30,6 +30,25 @@ export default function Index() {
         <Title>Algo salió mal</Title>
         <ErrorText>{profileError}</ErrorText>
         <Button label="Reintentar" onPress={() => void reloadProfile()} />
+        <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+      </Screen>
+    );
+  }
+
+  if (profile.banned_at) {
+    return (
+      <Screen>
+        <Title>Cuenta bloqueada</Title>
+        <Subtitle>
+          Bloqueamos esta cuenta por incumplir los Términos y Condiciones de Automec (por ejemplo,
+          acordar o cobrar un servicio por fuera de la app). Tu documento de identidad y tu celular
+          no pueden volver a registrarse.
+        </Subtitle>
+        <Subtitle>
+          Si crees que es un error, cuéntanos tu caso y lo revisaremos.
+        </Subtitle>
+        <Button label="Presentar un reclamo" onPress={() => router.push('/help')} />
+        <Button label="Mi cuenta" variant="secondary" onPress={() => router.push('/account')} />
         <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
       </Screen>
     );

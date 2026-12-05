@@ -176,6 +176,17 @@ export default function ProviderHome() {
         </Card>
       ) : null}
 
+      {!provider.doc_types?.includes('dni_front') ? (
+        <Card highlight>
+          <Text style={styles.verification}>Falta la foto de tu DNI</Text>
+          <Text style={styles.verificationDetail}>
+            Es obligatoria: sin ella no puedes enviar ofertas. Comprueba que eres tú y que el número
+            coincide con el que registraste. El chofer nunca la ve.
+          </Text>
+          <Button label="Subir mi DNI" onPress={() => router.push('/provider/documents')} />
+        </Card>
+      ) : null}
+
       {!approved ? (
         <Card>
           <Text style={[styles.verification, { color: verification.color }]}>

@@ -110,7 +110,7 @@ export default function DriverHome() {
       ) : null}
 
       <Button
-        label="Mis documentos (opcional)"
+        label={profile?.doc_types?.includes('dni_front') ? 'Mis documentos' : 'Mis documentos (falta tu DNI)'}
         variant="secondary"
         onPress={() => router.push('/driver/documents')}
       />

@@ -143,6 +143,20 @@ export default function NewRequest() {
     );
   }
 
+  if (profile && !profile.doc_types?.includes('dni_front')) {
+    return (
+      <Screen>
+        <BackLink />
+        <Title>Primero, la foto de tu DNI</Title>
+        <Subtitle>
+          Para pedir ayuda necesitamos una foto del frente de tu DNI. Así comprobamos que eres tú y
+          cuidamos a todos de estafas. Solo la ve Automec, nunca el proveedor. Se hace una sola vez.
+        </Subtitle>
+        <Button label="Subir mi DNI" onPress={() => router.push('/driver/documents')} />
+      </Screen>
+    );
+  }
+
   const questions = QUESTIONS[service.id] ?? [];
 
   async function takePhoto(source: 'camera' | 'library') {
@@ -204,7 +218,9 @@ export default function NewRequest() {
         insertError?.code === '23505'
           ? 'Ya tienes una solicitud en curso. Vuelve al inicio para verla.'
           : insertError?.code === '42501'
-            ? 'Para pedir ayuda primero sube tu foto en "Mi cuenta".'
+            ? 'Para pedir ayuda primero sube tu foto y la foto de tu DNI.'
+            : insertError?.message.includes('SIN_TELEFONOS')
+              ? 'No escribas números de teléfono en la solicitud: el contacto se comparte solo cuando aceptas una oferta.'
           : 'No pudimos enviar tu solicitud. Revisa tu conexión e inténtalo de nuevo.',
       );
       return;

@@ -56,16 +56,22 @@ export function matches(type: DocType, text: string) {
   return rule.words.filter((word) => read.includes(word)).length >= rule.min;
 }
 
-export type DocCheck = 'ok' | 'mismatch' | 'unreadable';
+export type DocCheck = 'ok' | 'mismatch' | 'unreadable' | 'wrong_number';
+
+/** ¿Aparece el número de DNI registrado entre los números leídos en la foto? */
+export function hasNumber(text: string, dni: string) {
+  return text.replace(/\D/g, '').includes(dni);
+}
 
 /**
  * Lee el texto de la foto en el propio teléfono (sin enviarla a ningún lado) y
  * comprueba que parezca el documento que se pide.
  * - 'mismatch': se leyó texto, pero no es de ese documento.
  * - 'unreadable': no se pudo leer casi nada (foto borrosa, oscura o de otra cosa).
+ * - 'wrong_number': parece un DNI, pero no se lee el número que la persona registró.
  * Si el teléfono no puede leer texto, se deja pasar: lo revisa el administrador.
  */
-export async function checkDocument(type: DocType, uri: string): Promise<DocCheck> {
+export async function checkDocument(type: DocType, uri: string, dni?: string | null): Promise<DocCheck> {
   if (!EXPECTED[type] || !isSupported) return 'ok';
   let lines: string[];
   try {
@@ -76,5 +82,7 @@ export async function checkDocument(type: DocType, uri: string): Promise<DocChec
   }
   const text = lines.join(' ');
   if (text.replace(/\s/g, '').length < 12) return 'unreadable';
-  return matches(type, text) ? 'ok' : 'mismatch';
+  if (!matches(type, text)) return 'mismatch';
+  if (type === 'dni_front' && dni && !hasNumber(text, dni)) return 'wrong_number';
+  return 'ok';
 }

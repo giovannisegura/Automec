@@ -15,6 +15,8 @@ type Document = { driver_id: string; doc_type: string; path: string; status?: st
 export default function AdminDrivers() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  /** Números de DNI ya consultados, para compararlos con la foto del documento. */
+  const [ids, setIds] = useState<Record<string, string>>({});
   const { data, failed, refresh } = usePolling(async () => {
     const drivers = unwrap(await supabase.rpc('admin_list_drivers')) as Driver[];
     const documents = unwrap(
@@ -38,6 +40,12 @@ export default function AdminDrivers() {
     documentUrl(path)
       .then((url) => Linking.openURL(url))
       .catch(() => setError('No se pudo abrir el documento. Inténtalo de nuevo.'));
+
+  const showId = (person: string) => {
+    supabase.rpc('admin_identity', { person }).then(({ data: doc }) => {
+      setIds((current) => ({ ...current, [person]: typeof doc === 'string' ? doc : 'No registrado' }));
+    });
+  };
 
   const approve = (driverId: string, docType: string) => {
     setBusy(driverId + docType);
@@ -68,8 +76,8 @@ export default function AdminDrivers() {
       <BackLink />
       <Title>Documentos de choferes</Title>
       <Subtitle>
-        Aquí aparecen los choferes que subieron algún documento. Si uno no corresponde, descártalo:
-        pierde ese check ante los proveedores.
+        Aquí aparecen los choferes que subieron algún documento. Comprueba que la foto del DNI
+        sea del número que registró; si no corresponde, descártala: sin DNI no puede pedir servicios.
       </Subtitle>
       {error ? <ErrorText>{error}</ErrorText> : null}
       {data.drivers.length === 0 ? <Subtitle>Ningún chofer ha subido documentos todavía.</Subtitle> : null}
@@ -81,6 +89,11 @@ export default function AdminDrivers() {
             <Text style={styles.name}>{driver.full_name}</Text>
           </View>
           <Detail label="Celular" value={driver.phone} />
+          {ids[driver.id] ? (
+            <Detail label="DNI registrado (compáralo con la foto)" value={ids[driver.id]} />
+          ) : (
+            <Button label="Ver número de DNI" variant="secondary" onPress={() => showId(driver.id)} />
+          )}
           {data.documents
             .filter((document) => document.driver_id === driver.id)
             .map((document) => (

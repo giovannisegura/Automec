@@ -222,7 +222,11 @@ export default function ProviderRequest() {
       setError(
         insertError.code === '23505'
           ? 'Ya enviaste una oferta para esta solicitud.'
-          : 'No se pudo enviar la oferta. Puede que la solicitud ya no esté abierta.',
+          : insertError.message.includes('SIN_TELEFONOS')
+            ? 'No escribas números de teléfono en la nota: el contacto se comparte solo cuando el chofer acepta tu oferta.'
+            : insertError.code === '42501'
+              ? 'No puedes ofertar en esta solicitud. Revisa que hayas subido tu foto y la foto de tu DNI en "Mis documentos".'
+              : 'No se pudo enviar la oferta. Puede que la solicitud ya no esté abierta.',
       );
     }
     refresh();

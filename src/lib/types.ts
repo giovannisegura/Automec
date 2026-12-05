@@ -14,6 +14,10 @@ export type Profile = {
   photo_path: string | null;
   /** Ya registró su número de DNI (el número no se guarda en el perfil). */
   has_id: boolean;
+  /** Documentos que subió quien pide ayuda (solo los nombres). */
+  doc_types: string[];
+  /** Cuenta bloqueada por incumplir las reglas (no puede pedir ni ofertar). */
+  banned_at: string | null;
 };
 
 export type Provider = {
