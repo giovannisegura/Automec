@@ -16,6 +16,7 @@ import {
 import { OPERATOR } from '@/constants/legal';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { removeDocuments } from '@/lib/documents';
 import { supabase } from '@/lib/supabase';
 
 export default function Account() {
@@ -47,6 +48,8 @@ export default function Account() {
       return;
     }
     // La cuenta ya no existe en el servidor: solo queda cerrar la sesión de este dispositivo.
+    // Con la cuenta ya eliminada, se borran también las fotos de sus documentos.
+    if (session) await removeDocuments(session.user.id).catch(() => undefined);
     await supabase.auth.signOut({ scope: 'local' });
   }
 

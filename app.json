@@ -45,6 +45,13 @@
         {
           "locationWhenInUsePermission": "Automec usa tu ubicación para que el auxilio llegue a donde estás."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Automec usa la cámara para que fotografíes tus documentos.",
+          "photosPermission": "Automec accede a tus fotos para que elijas las de tus documentos."
+        }
       ]
     ],
     "experiments": {

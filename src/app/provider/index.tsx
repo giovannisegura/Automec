@@ -23,7 +23,7 @@ import type { Offer, Provider, ServiceRequest, VerificationStatus } from '@/lib/
 const VERIFICATION: Record<VerificationStatus, { label: string; detail: string; color: string }> = {
   pending: {
     label: 'En revisión',
-    detail: 'Estamos verificando tus datos. Te avisaremos cuando puedas recibir solicitudes.',
+    detail: 'Sube tus documentos para que verifiquemos tu cuenta. Cuando te aprobemos podrás recibir solicitudes.',
     color: Colors.warning,
   },
   approved: {
@@ -158,6 +158,9 @@ export default function ProviderHome() {
             {verification.label}
           </Text>
           <Text style={styles.verificationDetail}>{verification.detail}</Text>
+          {provider.verification_status === 'pending' ? (
+            <Button label="Subir mis documentos" onPress={() => router.push('/provider/documents')} />
+          ) : null}
         </Card>
       ) : null}
 
@@ -224,6 +227,11 @@ export default function ProviderHome() {
         label={serviceCount > 0 ? `Mis servicios (${serviceCount})` : 'Elegir mis servicios'}
         variant={serviceCount > 0 ? 'secondary' : 'primary'}
         onPress={() => router.push('/provider/services')}
+      />
+      <Button
+        label="Mis documentos"
+        variant="secondary"
+        onPress={() => router.push('/provider/documents')}
       />
       {approved ? (
         <Button

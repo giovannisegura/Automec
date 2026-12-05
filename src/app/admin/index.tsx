@@ -15,6 +15,7 @@ import {
   Title,
 } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
+import { docLabel, documentUrl } from '@/lib/documents';
 import { unwrap, usePolling } from '@/lib/polling';
 import { supabase } from '@/lib/supabase';
 import type { VerificationStatus } from '@/lib/types';
@@ -49,10 +50,13 @@ const SECTIONS: { status: VerificationStatus; title: string; empty: string }[] =
 export default function AdminHome() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const { data, failed, refresh } = usePolling(
-    async () => unwrap(await supabase.rpc('admin_list_providers')) as AdminProvider[],
-    15000,
-  );
+  const { data, failed, refresh } = usePolling(async () => {
+    const providers = unwrap(await supabase.rpc('admin_list_providers')) as AdminProvider[];
+    const documents = unwrap(
+      await supabase.from('provider_documents').select('provider_id, doc_type, path'),
+    ) as { provider_id: string; doc_type: string; path: string }[];
+    return { providers, documents };
+  }, 15000);
 
   if (!data) {
     if (!failed) return <LoadingScreen />;
@@ -80,6 +84,11 @@ export default function AdminHome() {
       });
   };
 
+  const openDocument = (path: string) =>
+    documentUrl(path)
+      .then((url) => Linking.openURL(url))
+      .catch(() => setError('No se pudo abrir el documento. Inténtalo de nuevo.'));
+
   return (
     <Screen>
       <Brand />
@@ -91,7 +100,7 @@ export default function AdminHome() {
       {error ? <ErrorText>{error}</ErrorText> : null}
 
       {SECTIONS.map((section) => {
-        const list = data.filter((provider) => provider.verification_status === section.status);
+        const list = data.providers.filter((provider) => provider.verification_status === section.status);
         if (list.length === 0 && !section.empty) return null;
         return (
           <View key={section.status} style={styles.section}>
@@ -118,6 +127,19 @@ export default function AdminHome() {
                     label="Calificación"
                     value={ratingSummary(provider.rating_avg, provider.rating_count)}
                   />
+                ) : null}
+                {data.documents
+                  .filter((document) => document.provider_id === provider.id)
+                  .map((document) => (
+                    <Button
+                      key={document.doc_type}
+                      label={`Ver ${docLabel(document.doc_type)}`}
+                      variant="secondary"
+                      onPress={() => void openDocument(document.path)}
+                    />
+                  ))}
+                {data.documents.every((document) => document.provider_id !== provider.id) ? (
+                  <Detail label="Documentos" value="Aún no subió ninguno" />
                 ) : null}
                 {provider.phone ? (
                   <Button

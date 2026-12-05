@@ -58,6 +58,10 @@ export default function Login() {
 
       <Button label="Ingresar" onPress={() => void submit()} loading={busy} />
 
+      <Link href="/forgot" style={styles.linkMuted}>
+        Olvidé mi contraseña
+      </Link>
+
       <Link href="/register" style={styles.link}>
         ¿No tienes cuenta? Regístrate
       </Link>
@@ -69,5 +73,6 @@ export default function Login() {
 
 const styles = StyleSheet.create({
   credit: { fontSize: 13, color: Colors.textSecondary, textAlign: 'center' },
+  linkMuted: { fontSize: 15, fontWeight: '600', color: Colors.textSecondary, textAlign: 'center', padding: 4 },
   link: { fontSize: 16, fontWeight: '600', color: Colors.primary, textAlign: 'center', padding: 8 },
 });
