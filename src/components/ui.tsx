@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,7 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Colors, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
 
 /** Contenedor de pantalla: respeta bordes del teléfono, teclado y permite desplazar. */
 export function Screen({ children }: { children: ReactNode }) {
@@ -80,13 +81,16 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled 
 }
 
 export function Field({ label, ...input }: TextInputProps & { label: string }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={Colors.textSecondary}
-        style={[styles.input, input.multiline && styles.inputMultiline]}
+        placeholderTextColor="#9A9DA6"
+        style={[styles.input, input.multiline && styles.inputMultiline, focused && styles.inputFocused]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         {...input}
       />
     </View>
@@ -120,6 +124,21 @@ export function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Logo de Automec con su nombre, para la cabecera de las pantallas principales. */
+export function Brand({ large }: { large?: boolean }) {
+  const size = large ? 72 : 36;
+  return (
+    <View style={[styles.brand, large && styles.brandLarge]}>
+      <Image
+        source={require('../../assets/images/logo.png')}
+        style={{ width: size, height: size, borderRadius: size * 0.24 }}
+        accessibilityLabel="Automec"
+      />
+      <Text style={[styles.brandName, large && styles.brandNameLarge]}>AUTOMEC</Text>
+    </View>
+  );
+}
+
 export function LoadingScreen() {
   return (
     <View style={styles.center}>
@@ -130,6 +149,10 @@ export function LoadingScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  brandLarge: { flexDirection: 'column', gap: Spacing.md, paddingVertical: Spacing.lg },
+  brandName: { fontSize: 17, fontWeight: '900', letterSpacing: 2.5, color: Colors.text },
+  brandNameLarge: { fontSize: 26, letterSpacing: 6 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flexGrow: 1, alignItems: 'center', padding: Spacing.lg },
   content: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.md },
@@ -139,40 +162,55 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.background,
   },
-  title: { fontSize: 28, fontWeight: '700', color: Colors.text },
-  subtitle: { fontSize: 16, lineHeight: 22, color: Colors.textSecondary },
-  error: { fontSize: 14, color: Colors.danger },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.6, color: Colors.text },
+  subtitle: { fontSize: 16, lineHeight: 23, color: Colors.textSecondary },
+  error: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: Colors.danger },
   button: {
-    minHeight: 52,
-    borderRadius: 12,
+    minHeight: 56,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.lg,
   },
-  buttonPrimary: { backgroundColor: Colors.primary },
-  buttonPrimaryPressed: { backgroundColor: Colors.primaryPressed },
-  buttonSecondary: { borderWidth: 1, borderColor: Colors.border },
-  buttonSecondaryPressed: { backgroundColor: Colors.surface },
-  buttonDisabled: { opacity: 0.5 },
-  buttonLabel: { fontSize: 16, fontWeight: '600', color: '#fff' },
+  buttonPrimary: { backgroundColor: Colors.primary, boxShadow: Shadows.button },
+  buttonPrimaryPressed: { backgroundColor: Colors.primaryPressed, transform: [{ scale: 0.98 }] },
+  buttonSecondary: { backgroundColor: Colors.surface },
+  buttonSecondaryPressed: { backgroundColor: Colors.border },
+  buttonDisabled: { opacity: 0.45, boxShadow: 'none' },
+  buttonLabel: { fontSize: 17, fontWeight: '700', letterSpacing: 0.2, color: '#fff' },
   buttonLabelSecondary: { color: Colors.text },
-  back: { fontSize: 16, fontWeight: '600', color: Colors.primary },
-  card: { padding: Spacing.md, borderRadius: 12, backgroundColor: Colors.surface, gap: Spacing.sm },
-  cardHighlight: { backgroundColor: Colors.primarySoft },
-  detail: { gap: 2 },
-  detailLabel: { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
-  detailValue: { fontSize: 16, lineHeight: 22, color: Colors.text },
-  field: { gap: Spacing.xs },
-  fieldLabel: { fontSize: 14, fontWeight: '600', color: Colors.text },
-  input: {
-    minHeight: 50,
+  back: { fontSize: 16, fontWeight: '700', color: Colors.primary },
+  card: {
+    padding: Spacing.md + 4,
+    borderRadius: 20,
+    backgroundColor: Colors.background,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 12,
+    boxShadow: Shadows.card,
+    gap: Spacing.sm,
+  },
+  cardHighlight: { backgroundColor: Colors.primarySoft, borderColor: '#FFD3D8', boxShadow: 'none' },
+  detail: { gap: 2 },
+  detailLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: Colors.textSecondary,
+  },
+  detailValue: { fontSize: 16, lineHeight: 22, fontWeight: '500', color: Colors.text },
+  field: { gap: Spacing.xs },
+  fieldLabel: { fontSize: 14, fontWeight: '700', color: Colors.text },
+  input: {
+    minHeight: 54,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    borderRadius: 14,
     paddingHorizontal: Spacing.md,
     fontSize: 16,
     color: Colors.text,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.surface,
   },
+  inputFocused: { borderColor: Colors.primary, backgroundColor: Colors.background },
   inputMultiline: { minHeight: 90, paddingVertical: Spacing.sm, textAlignVertical: 'top' },
 });

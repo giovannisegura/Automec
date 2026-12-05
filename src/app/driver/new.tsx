@@ -33,7 +33,7 @@ export default function NewRequest() {
 
   const [location, setLocation] = useState<LocationState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  // Posición con la que se dibuja el pin; después la persona puede arrastrarlo.
+  // Posición inicial del mapa; después la persona lo mueve para ajustar el pin.
   const [pin, setPin] = useState<Coords | null>(null);
   const [address, setAddress] = useState('');
   const [vehicle, setVehicle] = useState('');
@@ -119,8 +119,9 @@ export default function NewRequest() {
             <MapView
               markers={[{ id: 'me', emoji: '📍', label: 'Tu ubicación', draggable: true, ...pin }]}
               onMove={(coords) => setLocation({ kind: 'ready', coords })}
+              height={320}
             />
-            <Text style={styles.hint}>Si el pin no está donde estás, arrástralo al lugar correcto.</Text>
+            <Text style={styles.hint}>Mueve el mapa con el dedo hasta que el pin quede justo donde estás.</Text>
           </>
         ) : location.kind === 'error' ? (
           <>

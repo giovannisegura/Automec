@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Brand, Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
+import { Colors, Shadows, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { ACTIVE_STATUSES, DRIVER_STATUS } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
@@ -41,6 +41,7 @@ export default function DriverHome() {
 
   return (
     <Screen>
+      <Brand />
       <Title>Hola{firstName ? `, ${firstName}` : ''}</Title>
 
       {current ? (
@@ -52,7 +53,7 @@ export default function DriverHome() {
           <Button label="Ver mi solicitud" onPress={() => openRequest(current.id)} />
         </Card>
       ) : (
-        <Subtitle>¿Qué necesitas?</Subtitle>
+        <Subtitle>¿Qué auxilio necesitas hoy?</Subtitle>
       )}
 
       {failed || active.failed ? (
@@ -78,7 +79,9 @@ export default function DriverHome() {
                 router.push({ pathname: '/driver/new', params: { service: service.id } })
               }
               style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
-              <Text style={styles.icon}>{service.icon}</Text>
+              <View style={styles.iconBadge}>
+                <Text style={styles.icon}>{service.icon}</Text>
+              </View>
               <Text style={styles.cardTitle}>{service.name}</Text>
               <Text style={styles.cardDetail}>{service.description}</Text>
             </Pressable>
@@ -102,16 +105,26 @@ const styles = StyleSheet.create({
     flexBasis: '47%',
     flexGrow: 1,
     padding: Spacing.md,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    backgroundColor: Colors.surface,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    backgroundColor: Colors.background,
+    boxShadow: Shadows.card,
     gap: Spacing.xs,
   },
-  cardPressed: { borderColor: Colors.primary, backgroundColor: Colors.primarySoft },
-  icon: { fontSize: 32 },
-  cardTitle: { fontSize: 17, fontWeight: '700', color: Colors.text },
+  cardPressed: { borderColor: Colors.primary, backgroundColor: Colors.primarySoft, transform: [{ scale: 0.98 }] },
+  iconBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.primarySoft,
+    marginBottom: Spacing.xs,
+  },
+  icon: { fontSize: 28 },
+  cardTitle: { fontSize: 17, fontWeight: '800', color: Colors.text },
   cardDetail: { fontSize: 13, lineHeight: 18, color: Colors.textSecondary },
-  activeTitle: { fontSize: 18, fontWeight: '700', color: Colors.text },
+  activeTitle: { fontSize: 19, fontWeight: '800', color: Colors.text },
   activeStatus: { fontSize: 15, color: Colors.text },
 });

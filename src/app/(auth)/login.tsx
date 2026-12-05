@@ -2,7 +2,7 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { Button, ErrorText, Field, Screen, Subtitle, Title } from '@/components/ui';
+import { Brand, Button, ErrorText, Field, Screen, Subtitle, Title } from '@/components/ui';
 import { OPERATOR } from '@/constants/legal';
 import { Colors } from '@/constants/theme';
 import { authErrorMessage } from '@/lib/errors';
@@ -32,7 +32,7 @@ export default function Login() {
 
   return (
     <Screen>
-      <Text style={styles.brand}>Automec</Text>
+      <Brand large />
       <Title>Auxilio vial cuando lo necesitas</Title>
       <Subtitle>Grúa, mecánico, cerrajero y más, cerca de ti.</Subtitle>
 
@@ -68,7 +68,6 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  brand: { fontSize: 18, fontWeight: '800', color: Colors.primary, letterSpacing: 0.5 },
   credit: { fontSize: 13, color: Colors.textSecondary, textAlign: 'center' },
   link: { fontSize: 16, fontWeight: '600', color: Colors.primary, textAlign: 'center', padding: 8 },
 });

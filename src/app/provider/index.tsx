@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ratingSummary } from '@/components/rating';
-import { Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
+import { Brand, Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import {
@@ -149,6 +149,7 @@ export default function ProviderHome() {
 
   return (
     <Screen>
+      <Brand />
       <Title>{provider.business_name || 'Mi negocio'}</Title>
 
       {!approved ? (

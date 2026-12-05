@@ -5,7 +5,10 @@ export type MapMarker = Coords & {
   /** Emoji que se dibuja como pin. */
   emoji: string;
   label?: string;
-  /** Si es verdadero, la persona puede arrastrar el pin para corregir su posición. */
+  /**
+   * Si es verdadero, el mapa funciona como selector: el pin queda fijo en el centro
+   * y la persona mueve el mapa por debajo para corregir su posición.
+   */
   draggable?: boolean;
 };
 
@@ -36,11 +39,30 @@ export function buildMapHtml(initial: MapMarker[]) {
 <link rel="stylesheet" href="${MAPLIBRE}/maplibre-gl.css">
 <style>
   html, body, #map { height: 100%; margin: 0; background: #e8eaed; }
-  .pin { font-size: 30px; line-height: 34px; cursor: pointer; user-select: none; }
+  .pin { cursor: pointer; user-select: none; filter: drop-shadow(0 4px 6px rgba(11,11,15,.35)); }
+  .pin svg { display: block; }
+  .badge {
+    width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 3px solid #E11D2E;
+    box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; line-height: 1; box-shadow: 0 4px 12px rgba(11,11,15,.3); user-select: none;
+  }
+  /* Selector de ubicación: el pin queda fijo en el centro y se mueve el mapa. */
+  #picker {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%);
+    pointer-events: none; z-index: 5; transition: transform .15s ease;
+    filter: drop-shadow(0 4px 6px rgba(11,11,15,.35));
+  }
+  #picker.moving { transform: translate(-50%, -118%); }
+  #picker-dot {
+    position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+    border-radius: 50%; background: rgba(11,11,15,.35); pointer-events: none; z-index: 4;
+  }
 </style>
 </head>
 <body>
 <div id="map"></div>
+<div id="picker-dot" hidden></div>
+<div id="picker" hidden></div>
 <script src="${MAPLIBRE}/maplibre-gl.js"></script>
 <script>
   var initial = ${toScript(initial)};
@@ -65,6 +87,24 @@ export function buildMapHtml(initial: MapMarker[]) {
 
   var layers = {};
   var fitted = '';
+  var PIN_EMOJI = '\uD83D\uDCCD';
+  var PIN_SVG = '<svg width="38" height="50" viewBox="0 0 38 50"><path d="M19 49C17 46 2 33 2 19a17 17 0 1 1 34 0c0 14-15 27-17 30z" fill="#E11D2E" stroke="#fff" stroke-width="2.5"/><circle cx="19" cy="19" r="6.5" fill="#fff"/></svg>';
+
+  // Selector de ubicación (pines "movibles"): se arrastra el mapa, no el pin.
+  var picking = initial.filter(function (m) { return m.draggable; })[0];
+  if (picking) {
+    var pickerEl = document.getElementById('picker');
+    pickerEl.innerHTML = PIN_SVG;
+    pickerEl.hidden = false;
+    document.getElementById('picker-dot').hidden = false;
+    map.jumpTo({ center: [picking.lng, picking.lat], zoom: 16 });
+    map.on('movestart', function () { pickerEl.className = 'moving'; });
+    map.on('moveend', function () {
+      pickerEl.className = '';
+      var c = map.getCenter();
+      send({ type: 'move', id: picking.id, lat: c.lat, lng: c.lng });
+    });
+  }
 
   // Línea del trayecto: continua si sigue las calles, punteada si es solo referencia.
   var route = null;
@@ -83,11 +123,11 @@ export function buildMapHtml(initial: MapMarker[]) {
       map.addLayer({
         id: 'route-exact', type: 'line', source: 'route',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#D9480F', 'line-width': 5, 'line-opacity': 0.85 }
+        paint: { 'line-color': '#E11D2E', 'line-width': 5, 'line-opacity': 0.85 }
       });
       map.addLayer({
         id: 'route-rough', type: 'line', source: 'route',
-        paint: { 'line-color': '#D9480F', 'line-width': 3, 'line-opacity': 0.7, 'line-dasharray': [1, 2] }
+        paint: { 'line-color': '#E11D2E', 'line-width': 3, 'line-opacity': 0.7, 'line-dasharray': [1, 2] }
       });
     } else {
       map.getSource('route').setData(data);
@@ -103,7 +143,7 @@ export function buildMapHtml(initial: MapMarker[]) {
       routeFitted = true;
       var bounds = new maplibregl.LngLatBounds();
       route.line.forEach(function (point) { bounds.extend(point); });
-      map.fitBounds(bounds, { padding: { top: 60, bottom: 60, left: 40, right: 40 }, maxZoom: 16, duration: 0 });
+      map.fitBounds(bounds, { padding: { top: 84, bottom: 60, left: 44, right: 44 }, maxZoom: 16, duration: 0 });
     }
     if (!route) routeFitted = false;
   };
@@ -118,23 +158,19 @@ export function buildMapHtml(initial: MapMarker[]) {
   window.update = function (markers) {
     var seen = {};
     markers.forEach(function (m) {
+      if (m.draggable) return;
       seen[m.id] = true;
       var layer = layers[m.id];
       if (!layer) {
         var el = document.createElement('div');
-        el.className = 'pin';
-        el.textContent = m.emoji;
+        var isPin = m.emoji === PIN_EMOJI;
+        el.className = isPin ? 'pin' : 'badge';
+        if (isPin) el.innerHTML = PIN_SVG; else el.textContent = m.emoji;
         el.title = m.label || '';
-        layer = layers[m.id] = new maplibregl.Marker({ element: el, anchor: 'bottom', draggable: !!m.draggable })
+        layer = layers[m.id] = new maplibregl.Marker({ element: el, anchor: isPin ? 'bottom' : 'center' })
           .setLngLat([m.lng, m.lat])
           .addTo(map);
-        if (m.draggable) {
-          layer.on('dragend', function () {
-            var p = layer.getLngLat();
-            send({ type: 'move', id: m.id, lat: p.lat, lng: p.lng });
-          });
-        }
-      } else if (!m.draggable) {
+      } else {
         layer.setLngLat([m.lng, m.lat]);
       }
     });
@@ -142,6 +178,7 @@ export function buildMapHtml(initial: MapMarker[]) {
       if (!seen[id]) { layers[id].remove(); delete layers[id]; }
     });
     // Solo se reencuadra cuando aparece o desaparece un pin, no en cada movimiento.
+    markers = markers.filter(function (m) { return !m.draggable; });
     var key = markers.map(function (m) { return m.id; }).join(',');
     if (key !== fitted && markers.length) {
       fitted = key;

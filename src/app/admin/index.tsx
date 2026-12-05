@@ -4,6 +4,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { ratingSummary } from '@/components/rating';
 import {
+  Brand,
   Button,
   Card,
   Detail,
@@ -81,6 +82,7 @@ export default function AdminHome() {
 
   return (
     <Screen>
+      <Brand />
       <Title>Administración</Title>
       <Subtitle>
         Revisa a cada proveedor antes de aprobarlo: llámalo y confirma sus datos. Solo los aprobados
