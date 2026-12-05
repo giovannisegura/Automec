@@ -240,6 +240,7 @@ export default function ProviderRequest() {
       ) : null}
 
       {!finished ? <MapView markers={markers} route={route} /> : null}
+      {__DEV__ && route?.problem ? <ErrorText>Ruta por calles: {route.problem}</ErrorText> : null}
 
       <Card>
         <Detail

@@ -8,7 +8,9 @@ import type { Coords } from './types';
  * dos puntos con una línea recta punteada en lugar de la ruta por las calles.
  */
 const ORS_KEY = (process.env.EXPO_PUBLIC_ORS_KEY ?? '').trim();
-const ORS_URL = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car';
+const ORS_URL = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson';
+/** Hasta qué distancia (en metros) se busca la calle más cercana a cada punto. */
+const SNAP_METERS = 1000;
 
 /** Para no gastar el cupo gratuito: se recalcula solo si pasó este tiempo y se avanzó esta distancia. */
 const MIN_INTERVAL_MS = 30000;
@@ -26,6 +28,8 @@ export type Route = RouteLine & {
   minutes: number | null;
   /** Kilómetros por recorrer (solo con ruta por calles). */
   km: number | null;
+  /** Por qué no hay ruta por calles; solo se muestra mientras desarrollamos. */
+  problem: string;
 };
 
 type Fetched = { line: [number, number][]; minutes: number; km: number };
@@ -62,6 +66,7 @@ function parseRoute(json: unknown): Fetched | null {
  */
 export function useRoute(from: Coords | null, to: Coords | null): Route | null {
   const [fetched, setFetched] = useState<Fetched | null>(null);
+  const [problem, setProblem] = useState('');
   const last = useRef<{ at: number; from: Coords } | null>(null);
   const fromLat = from?.lat;
   const fromLng = from?.lng;
@@ -81,21 +86,38 @@ export function useRoute(from: Coords | null, to: Coords | null): Route | null {
       return;
     }
     last.current = { at: Date.now(), from: origin };
-    fetch(`${ORS_URL}?start=${fromLng},${fromLat}&end=${toLng},${toLat}`, {
-      headers: { Authorization: ORS_KEY, Accept: 'application/geo+json' },
+    fetch(ORS_URL, {
+      method: 'POST',
+      headers: { Authorization: ORS_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        coordinates: [
+          [fromLng, fromLat],
+          [toLng, toLat],
+        ],
+        radiuses: [SNAP_METERS, SNAP_METERS],
+      }),
     })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((json) => {
-        const route = parseRoute(json);
-        if (route) setFetched(route);
+      .then(async (response) => {
+        if (!response.ok) {
+          setProblem(`el servicio respondió ${response.status}: ${(await response.text()).slice(0, 160)}`);
+          return;
+        }
+        const route = parseRoute(await response.json());
+        if (route) {
+          setFetched(route);
+          setProblem('');
+        } else {
+          setProblem('respuesta sin ruta');
+        }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         // Sin ruta: se sigue mostrando la línea recta.
+        setProblem(`sin conexión con el servicio (${String(error)})`);
       });
   }, [fromLat, fromLng, toLat, toLng]);
 
   if (!from || !to) return null;
-  if (fetched) return { ...fetched, exact: true };
+  if (fetched) return { ...fetched, exact: true, problem: '' };
   return {
     line: [
       [from.lng, from.lat],
@@ -104,5 +126,6 @@ export function useRoute(from: Coords | null, to: Coords | null): Route | null {
     exact: false,
     minutes: null,
     km: null,
+    problem: ORS_KEY ? problem : 'falta EXPO_PUBLIC_ORS_KEY en el archivo .env',
   };
 }

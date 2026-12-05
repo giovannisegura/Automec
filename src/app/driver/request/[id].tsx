@@ -210,6 +210,7 @@ export default function DriverRequest() {
       </Card>
 
       {!finished ? <MapView markers={markers} route={route} /> : null}
+      {__DEV__ && route?.problem ? <ErrorText>Ruta por calles: {route.problem}</ErrorText> : null}
 
       {error ? <ErrorText>{error}</ErrorText> : null}
       {failed ? <ErrorText>Sin conexión. Mostrando la última información.</ErrorText> : null}
