@@ -69,6 +69,7 @@ export function buildMapHtml(initial: MapMarker[]) {
   // Línea del trayecto: continua si sigue las calles, punteada si es solo referencia.
   var route = null;
   var styleReady = false;
+  var routeFitted = false;
   function drawRoute() {
     if (!styleReady) return;
     var data = {
@@ -97,6 +98,14 @@ export function buildMapHtml(initial: MapMarker[]) {
   window.setRoute = function (next) {
     route = next && next.line && next.line.length > 1 ? next : null;
     drawRoute();
+    // La primera vez que llega la ruta por calles se encuadra completa.
+    if (route && route.exact && !routeFitted) {
+      routeFitted = true;
+      var bounds = new maplibregl.LngLatBounds();
+      route.line.forEach(function (point) { bounds.extend(point); });
+      map.fitBounds(bounds, { padding: { top: 60, bottom: 60, left: 40, right: 40 }, maxZoom: 16, duration: 0 });
+    }
+    if (!route) routeFitted = false;
   };
   map.on('load', function () { styleReady = true; drawRoute(); });
 

@@ -8,7 +8,7 @@ import type { Coords } from './types';
  * dos puntos con una línea recta punteada en lugar de la ruta por las calles.
  */
 const ORS_KEY = (process.env.EXPO_PUBLIC_ORS_KEY ?? '').trim();
-const ORS_URL = 'https://api.openrouteservice.org/v2/directions/driving-car';
+const ORS_URL = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car';
 
 /** Para no gastar el cupo gratuito: se recalcula solo si pasó este tiempo y se avanzó esta distancia. */
 const MIN_INTERVAL_MS = 30000;
