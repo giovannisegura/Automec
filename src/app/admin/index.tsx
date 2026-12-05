@@ -229,6 +229,11 @@ export default function AdminHome() {
       <Button label="Pagos y comisión" onPress={() => router.push('/admin/business')} />
       <Button label="Reportes" variant="secondary" onPress={() => router.push('/admin/reports')} />
       <Button
+        label="Reclamos y solicitudes"
+        variant="secondary"
+        onPress={() => router.push('/admin/claims')}
+      />
+      <Button
         label="Documentos de choferes"
         variant="secondary"
         onPress={() => router.push('/admin/drivers')}

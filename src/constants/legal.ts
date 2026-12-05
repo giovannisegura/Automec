@@ -7,8 +7,8 @@
  * Al cambiar un texto, cambia también su versión: la app volverá a pedir la
  * aceptación a todas las personas la próxima vez que entren.
  */
-export const TERMS_VERSION = '2026-12-06';
-export const PRIVACY_VERSION = '2026-12-06';
+export const TERMS_VERSION = '2026-12-07';
+export const PRIVACY_VERSION = '2026-12-07';
 
 /** Datos de quien opera Automec, según su ficha RUC. */
 export const OPERATOR = {
@@ -41,7 +41,7 @@ export const TERMS: LegalSection[] = [
   {
     title: '3. Tu cuenta',
     paragraphs: [
-      'Debes registrar datos verdaderos y mantenerlos actualizados. Eres responsable de lo que se haga con tu cuenta y de mantener tu contraseña en reserva.',
+      'Debes registrar datos verdaderos, incluido tu número de DNI o carné de extranjería, y mantenerlos actualizados. Eres responsable de lo que se haga con tu cuenta y de mantener tu contraseña en reserva.',
       'Podemos suspender o cerrar cuentas que entreguen información falsa, incumplan estos Términos o pongan en riesgo a otras personas.',
     ],
   },
@@ -50,6 +50,7 @@ export const TERMS: LegalSection[] = [
     paragraphs: [
       'El chofer publica una solicitud con su ubicación y la descripción del problema. Los proveedores interesados envían una oferta con su precio y su tiempo estimado de llegada. El chofer elige libremente la oferta que prefiera.',
       'Al aceptar una oferta se forma un acuerdo directo entre el chofer y el proveedor. Automec no es parte de ese acuerdo.',
+      'Desde ese momento, y solo para coordinar ese servicio, cada uno ve el nombre y el celular del otro y pueden comunicarse por llamada, por WhatsApp o por el chat de la aplicación. Al enviar una oferta o aceptarla, ambos consienten compartir esos datos entre sí. Está prohibido usarlos para otro fin.',
       'Los tiempos de llegada y las distancias que muestra la aplicación son estimaciones y pueden variar.',
     ],
   },
@@ -98,7 +99,17 @@ export const TERMS: LegalSection[] = [
     ],
   },
   {
-    title: '10. Chofer de reemplazo',
+    title: '10. Propiedad del vehículo y legalidad de lo que se pide',
+    paragraphs: [
+      'Antes de enviar cada solicitud, el chofer declara y acepta en la aplicación que el vehículo es suyo o que cuenta con autorización de su propietario, que puede demostrarlo, y que lo que solicita es legal. Esto vale para todos los servicios y, en especial, para abrir el vehículo (cerrajería), trasladarlo (grúa o rescate) o conducirlo (chofer de reemplazo).',
+      'Antes de enviar cada oferta, el proveedor declara y acepta en la aplicación que presta el servicio por su cuenta, con sus permisos y documentos en regla, y que antes de abrir, mover o conducir un vehículo comprobará que quien lo pide demuestre ser su dueño o estar autorizado. Si la persona no puede demostrarlo, el proveedor no debe prestar el servicio.',
+      'Automec guarda el texto de cada declaración aceptada junto con la solicitud o la oferta, con su fecha y hora, y puede entregarlo a las autoridades que lo requieran conforme a ley.',
+      'Automec no verifica la propiedad de los vehículos ni la legalidad de cada encargo, y no interviene en el servicio. En la medida en que la ley lo permita, Automec no responde por la apertura, el traslado o la conducción de un vehículo sin derecho, por su hurto o uso indebido, ni por cualquier servicio pedido o prestado con información falsa. Quien declare algo falso responde personalmente, también ante la ley penal, y su cuenta será cerrada.',
+      'El servicio de combustible es solo de emergencia: la cantidad mínima para que el vehículo encienda y llegue a un grifo. El servicio de GNV/GLP se limita al diagnóstico en el lugar y al traslado; las reparaciones del sistema de gas corresponden a talleres autorizados.',
+    ],
+  },
+  {
+    title: '11. Chofer de reemplazo',
     paragraphs: [
       'En el servicio "Chofer de reemplazo" un proveedor independiente conduce el vehículo del chofer que lo solicita. Automec no es empresa de transporte ni empleador del conductor: solo pone en contacto a las partes.',
       'Quien solicita el servicio declara que el vehículo es suyo o que cuenta con autorización de su propietario, que tiene SOAT vigente y está en condiciones de circular, y que entrega la conducción voluntariamente a la persona que eligió.',
@@ -107,13 +118,13 @@ export const TERMS: LegalSection[] = [
     ],
   },
   {
-    title: '11. Calificaciones y conducta',
+    title: '12. Calificaciones y conducta',
     paragraphs: [
       'Las calificaciones deben reflejar experiencias reales. Está prohibido usar la aplicación para fines ilícitos, acosar o amenazar a otras personas, publicar solicitudes u ofertas falsas, o intentar vulnerar la seguridad de la plataforma.',
     ],
   },
   {
-    title: '12. Cancelaciones',
+    title: '13. Cancelaciones',
     paragraphs: [
       'El chofer puede cancelar su solicitud mientras el trabajo no haya empezado. Si el proveedor ya se desplazó, las partes pueden acordar entre ellas una compensación por ese desplazamiento.',
       'Si el proveedor elegido no puede llegar, debe indicarlo en la aplicación: la solicitud vuelve a abrirse para que el chofer elija otra oferta. Hacerlo de forma repetida puede llevar al cierre de la cuenta.',
@@ -121,19 +132,19 @@ export const TERMS: LegalSection[] = [
     ],
   },
   {
-    title: '13. Eliminar tu cuenta',
+    title: '14. Eliminar tu cuenta',
     paragraphs: [
       'Puedes eliminar tu cuenta en cualquier momento desde "Mi cuenta", siempre que no tengas un servicio en curso.',
     ],
   },
   {
-    title: '14. Reclamos',
+    title: '15. Reclamos',
     paragraphs: [
-      `Puedes presentar quejas o reclamos escribiendo a ${OPERATOR.email}. Los atenderemos conforme al Código de Protección y Defensa del Consumidor.`,
+      `Automec cuenta con un Libro de Reclamaciones virtual dentro de la aplicación, en "Ayuda y reclamos". También puedes escribir a ${OPERATOR.email}. Responderemos los reclamos y quejas en un plazo máximo de 15 días hábiles, conforme al Código de Protección y Defensa del Consumidor.`,
     ],
   },
   {
-    title: '15. Ley aplicable',
+    title: '16. Ley aplicable',
     paragraphs: [
       'Estos Términos se rigen por las leyes de la República del Perú. Las controversias se someten a los jueces y tribunales competentes del Perú, sin perjuicio de las vías que la ley reconoce a los consumidores.',
     ],
@@ -151,11 +162,12 @@ export const PRIVACY: LegalSection[] = [
   {
     title: '2. Qué datos recogemos',
     paragraphs: [
-      'Datos de registro: nombre, número de celular, correo electrónico y, si eres proveedor, el nombre de tu negocio y los servicios que ofreces.',
+      'Datos de registro: nombre, número de DNI o carné de extranjería, número de celular, correo electrónico y, si eres proveedor, el nombre de tu negocio y los servicios que ofreces.',
       'Ubicación: la posición del chofer al pedir un servicio, y la posición del proveedor mientras tiene la aplicación abierta y está disponible o atendiendo un servicio.',
       'Datos del servicio: referencia del lugar, descripción del problema, respuestas propias de cada servicio (por ejemplo, el destino de una grúa), datos del vehículo, ofertas, montos, estados del servicio y calificaciones.',
       'Foto del problema: si decides tomarla al pedir un servicio. Evita que aparezcan personas o datos que no quieras mostrar.',
       'Mensajes que intercambias con la otra parte dentro de la aplicación durante un servicio.',
+      'Las declaraciones que aceptas al pedir o al ofrecer un servicio, y los reclamos o solicitudes que presentes.',
       'Foto de perfil: una foto de tu rostro, obligatoria para pedir u ofrecer servicios.',
       'Documentos que decidas subir (son voluntarios): imágenes de tu DNI, licencia de conducir, tarjeta de propiedad, SOAT, foto del vehículo, ficha RUC, revisión técnica o foto del taller.',
       'Datos de pago: la forma de pago usada en cada servicio (efectivo, Yape o Plin), el monto y, en el caso de los proveedores, la comisión que corresponda. No recogemos datos de tarjetas ni de cuentas bancarias de los usuarios.',
@@ -177,7 +189,8 @@ export const PRIVACY: LegalSection[] = [
       'Con la otra parte del servicio: el proveedor ve la ubicación y los datos de la solicitud, así como la foto del chofer y los checks de sus documentos; el chofer ve el nombre del negocio, su foto, los checks de sus documentos, su calificación, las opiniones escritas por otros choferes (sin indicar quién las escribió) y su distancia. La foto del problema la ven los proveedores que pueden ofertar en esa solicitud. Los mensajes solo los ven el chofer y el proveedor elegido, y el equipo de Automec si se presenta un reporte o reclamo. El nombre y el celular de cada uno solo se muestran al otro cuando la oferta ha sido aceptada.',
       'Las imágenes de tus documentos no se muestran nunca a otros usuarios: solo las ve el equipo de Automec encargado de la revisión. Los demás solo ven el check que indica que presentaste ese documento.',
       'Con los proveedores tecnológicos que alojan y operan la plataforma, que actúan como encargados de tratamiento siguiendo nuestras instrucciones.',
-      'Con las autoridades, cuando la ley lo exija.',
+      `Con las autoridades (Policía Nacional, Ministerio Público, Poder Judicial u otras competentes), cuando lo requieran conforme a ley. Pueden dirigir sus requerimientos a ${OPERATOR.email}.`,
+      'Tu número de documento no se muestra a otros usuarios: solo lo ve el equipo de Automec, para identificarte ante un reclamo, un reporte o un requerimiento de la autoridad.',
       'No vendemos tus datos personales.',
     ],
   },
@@ -196,7 +209,7 @@ export const PRIVACY: LegalSection[] = [
   {
     title: '7. Tus derechos',
     paragraphs: [
-      `Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición, así como revocar tu consentimiento, escribiendo a ${OPERATOR.email}. Responderemos dentro de los plazos que establece la ley.`,
+      `Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición (derechos ARCO), así como revocar tu consentimiento, de forma gratuita: dentro de la aplicación, en "Ayuda y reclamos" → "Mis datos personales", o escribiendo a ${OPERATOR.email}. Responderemos dentro de los plazos que establece la ley.`,
       'También puedes eliminar tu cuenta directamente desde la aplicación, en "Mi cuenta".',
       'Si consideras que no hemos atendido tu solicitud, puedes acudir a la Autoridad Nacional de Protección de Datos Personales del Ministerio de Justicia y Derechos Humanos.',
     ],

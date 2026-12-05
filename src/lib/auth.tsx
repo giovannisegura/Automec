@@ -20,11 +20,28 @@ const AuthContext = createContext<AuthState | null>(null);
 
 type LoadedProfile = { id: string; profile: Profile | null; error: string | null };
 
+/** Documento escrito en el registro, a la espera de que exista la sesión para guardarlo. */
+let pendingDni: string | null = null;
+
+export function rememberDni(dni: string) {
+  pendingDni = dni;
+}
+
 async function fetchProfile(id: string): Promise<LoadedProfile> {
+  const first = await readProfile(id);
+  if (!first.profile || first.profile.has_id || !pendingDni) return first;
+  // Recién registrado: se guarda su documento (aparte del perfil) y se vuelve a leer.
+  const dni = pendingDni;
+  pendingDni = null;
+  const { error } = await supabase.rpc('set_identity', { doc: dni });
+  return error ? first : readProfile(id);
+}
+
+async function readProfile(id: string): Promise<LoadedProfile> {
   const { data, error } = await supabase
     .from('profiles')
     .select(
-      'id, role, full_name, phone, accepted_terms_version, accepted_privacy_version, provider_declaration_at, marketing_opt_in, photo_path',
+      'id, role, full_name, phone, accepted_terms_version, accepted_privacy_version, provider_declaration_at, marketing_opt_in, photo_path, has_id',
     )
     .eq('id', id)
     .maybeSingle();

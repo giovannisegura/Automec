@@ -37,7 +37,7 @@ import {
 } from '@/lib/format';
 import type { MapMarker } from '@/lib/map-html';
 import { useRoute } from '@/lib/route';
-import { driverChecks, PROVIDER_DECLARATION } from '@/lib/service-forms';
+import { driverChecks, providerDeclaration } from '@/lib/service-forms';
 import { unwrap, usePolling } from '@/lib/polling';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
@@ -181,9 +181,9 @@ export default function ProviderRequest() {
       setError('Para enviar ofertas primero sube tu foto: vuelve al inicio y toca "Subir mi foto".');
       return;
     }
-    const declaration = PROVIDER_DECLARATION[data?.request?.service_type_id ?? ''];
-    if (declaration && !declared) {
-      setError('Para ofertar en este servicio debes aceptar la declaración.');
+    const declaration = providerDeclaration(data?.request?.service_type_id ?? '');
+    if (!declared) {
+      setError('Para ofertar debes aceptar la declaración.');
       return;
     }
     const value = Number(amount.replace(',', '.'));
@@ -214,7 +214,8 @@ export default function ProviderRequest() {
       provider_id: userId,
       amount: Math.round(value * 100) / 100,
       eta_minutes: minutes,
-      note: [note.trim(), declaration ? '✓ Aceptó la declaración de conductor.' : ''].filter(Boolean).join(' '),
+      note: note.trim(),
+      declaration,
     });
     setBusy(false);
     if (insertError) {
@@ -417,11 +418,11 @@ export default function ProviderRequest() {
             </View>
           </View>
           <DocChecks docTypes={driverDocs} checks={driverChecks(request.service_type_id)} />
-          {request.service_type_id === 'locksmith' ? (
+          {['locksmith', 'tow', 'driver'].includes(request.service_type_id) ? (
             <Text style={styles.warning}>
               {driverDocs.includes('vehicle_card')
                 ? 'Tiene validada su tarjeta de propiedad. Igual pídele su DNI al llegar.'
-                : '⚠️ No tiene validada su tarjeta de propiedad. Antes de abrir el vehículo, pídele que demuestre que es suyo (tarjeta de propiedad o DNI que coincida). Si no puede, no lo abras.'}
+                : '⚠️ No tiene validada su tarjeta de propiedad. Antes de abrir, mover o conducir el vehículo, pídele que demuestre que es suyo (tarjeta de propiedad y DNI). Si no puede, no continúes.'}
             </Text>
           ) : null}
         </Card>
@@ -484,16 +485,18 @@ export default function ProviderRequest() {
             placeholder="Ej. Incluye traslado hasta 10 km"
             multiline
           />
-          {PROVIDER_DECLARATION[request.service_type_id] ? (
-            <Card highlight>
-              <Text style={styles.note}>{PROVIDER_DECLARATION[request.service_type_id]}</Text>
-              <Choice
-                options={[{ id: 'yes', label: 'Acepto esta declaración' }]}
-                selected={declared ? ['yes'] : []}
-                onToggle={() => setDeclared((value) => !value)}
-              />
-            </Card>
-          ) : null}
+          <Card highlight>
+            <Text style={styles.note}>{providerDeclaration(request.service_type_id)}</Text>
+            <Choice
+              options={[{ id: 'yes', label: 'Acepto esta declaración' }]}
+              selected={declared ? ['yes'] : []}
+              onToggle={() => setDeclared((value) => !value)}
+            />
+            <Text style={styles.note}>
+              Si el chofer acepta tu oferta, cada uno verá el nombre y el celular del otro para
+              coordinar por llamada o WhatsApp.
+            </Text>
+          </Card>
         </>
       ) : null}
 

@@ -90,7 +90,7 @@ export const QUESTIONS: Record<string, Question[]> = {
       options: ['Regular', 'Premium', 'Diésel'],
       required: true,
     },
-    { key: 'gallons', label: '¿Cuántos galones?', short: 'Galones', options: ['1', '2', '3', '5'], required: true },
+    { key: 'gallons', label: '¿Cuántos galones?', short: 'Galones', options: ['1', '2'], required: true },
   ],
   electric: [
     {
@@ -156,22 +156,46 @@ export const QUESTIONS: Record<string, Question[]> = {
 };
 
 /** Aviso que ve el chofer antes de pedir ciertos servicios. */
-/** Declaración que el chofer debe aceptar antes de pedir ciertos servicios. */
-export const DRIVER_DECLARATION: Record<string, string> = {
+const DRIVER_BASE =
+  'Declaro que el vehículo es mío o que tengo autorización de su propietario para pedir este servicio, que puedo demostrarlo si me lo piden, y que lo que solicito es legal. Entiendo que Automec solo me pone en contacto con proveedores independientes y que no responde por el servicio, por daños o pérdidas, ni por el uso indebido que alguien haga de la aplicación.';
+
+const DRIVER_EXTRA: Record<string, string> = {
+  tow: 'Autorizo el traslado del vehículo al destino que indiqué.',
+  locksmith: 'Autorizo que se abra el vehículo y mostraré mi DNI y la tarjeta de propiedad cuando me los pidan.',
+  fuel: 'Pido solo el combustible necesario para que el vehículo encienda y llegue a un grifo.',
+  gas: 'Entiendo que en el lugar solo se hace el diagnóstico; las reparaciones del sistema de gas se hacen en un taller autorizado.',
   driver:
-    'Declaro que el vehículo es mío o tengo permiso de su dueño, que tiene SOAT vigente y está en condiciones de circular, y que autorizo a la persona que yo elija a conducirlo bajo mi responsabilidad. Entiendo que Automec solo nos pone en contacto y no responde por choques, daños, multas ni pérdidas.',
+    'El vehículo tiene SOAT vigente y está en condiciones de circular, y autorizo a la persona que yo elija a conducirlo bajo mi responsabilidad.',
 };
 
-/** Declaración que el proveedor debe aceptar antes de ofertar en ciertos servicios. */
-export const PROVIDER_DECLARATION: Record<string, string> = {
+const PROVIDER_BASE =
+  'Declaro que brindo este servicio por mi cuenta, con mis propios medios y con mis permisos y documentos en regla; que antes de actuar comprobaré que quien lo pide demuestre ser dueño del vehículo o tener autorización; y que respondo personalmente por mi trabajo y por los daños que cause. Entiendo que Automec solo nos pone en contacto y no responde por el servicio.';
+
+const PROVIDER_EXTRA: Record<string, string> = {
+  tow: 'No trasladaré el vehículo si la persona no demuestra que es suyo o que está autorizada.',
+  locksmith: 'No abriré el vehículo si la persona no demuestra que es suyo o que está autorizada.',
+  fuel: 'Llevaré solo la cantidad mínima necesaria, en un envase adecuado y cerrado.',
+  gas: 'En el lugar solo haré el diagnóstico; no intervendré el sistema de gas fuera de un taller autorizado.',
   driver:
-    'Declaro que tengo licencia de conducir vigente de la categoría de este vehículo, que no he consumido alcohol ni drogas, y que respondo personalmente por las infracciones y los daños que cause mientras conduzco.',
+    'Tengo licencia de conducir vigente de la categoría de este vehículo, no he consumido alcohol ni drogas, y respondo por las infracciones y los daños que cause mientras conduzco.',
 };
+
+/** Texto que debe aceptar quien pide un servicio. Se guarda tal cual con la solicitud. */
+export function driverDeclaration(serviceId: string) {
+  return [DRIVER_BASE, DRIVER_EXTRA[serviceId]].filter(Boolean).join(' ');
+}
+
+/** Texto que debe aceptar quien oferta. Se guarda tal cual con la oferta. */
+export function providerDeclaration(serviceId: string) {
+  return [PROVIDER_BASE, PROVIDER_EXTRA[serviceId]].filter(Boolean).join(' ');
+}
 
 export const SERVICE_NOTICE: Record<string, string> = {
   locksmith:
     'Por seguridad, el cerrajero te pedirá demostrar que el vehículo es tuyo (tarjeta de propiedad o DNI que coincida) antes de abrirlo. Si subes tu tarjeta de propiedad en "Mis documentos", lo verá validado.',
-  fuel: 'El precio de la oferta incluye el combustible y el traslado. Confírmalo con el proveedor.',
+  fuel: 'Es combustible de emergencia: solo lo justo para que tu carro encienda y llegues al grifo más cercano. El precio de la oferta incluye el combustible y el traslado.',
+  gas: 'En el lugar solo se revisa y diagnostica. Si hay que reparar el sistema de gas, se hace en un taller autorizado.',
+  tow: 'El proveedor puede pedirte tu DNI y la tarjeta de propiedad antes de llevarse el vehículo.',
   driver:
     'Elige a alguien con DNI y licencia validados, y pídele que te muestre su licencia al llegar. Acompaña el viaje o avisa a un familiar. No dejes objetos de valor en el vehículo.',
 };

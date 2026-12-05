@@ -120,6 +120,7 @@ export default function DriverHome() {
         onPress={() => router.push('/driver/history')}
       />
       <Button label="Mi cuenta" variant="secondary" onPress={() => router.push('/account')} />
+      <Button label="Ayuda y reclamos" variant="secondary" onPress={() => router.push('/help')} />
     </Screen>
   );
 }

@@ -24,6 +24,8 @@ type Report = {
 export default function AdminReports() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  /** Documentos ya consultados (por si hay que identificar a alguien ante la autoridad). */
+  const [ids, setIds] = useState<Record<string, string>>({});
   const { data, failed, refresh } = usePolling(
     async () => unwrap(await supabase.rpc('admin_list_reports')) as Report[],
     20000,
@@ -50,6 +52,12 @@ export default function AdminReports() {
     });
   };
 
+  const showId = (person: string) => {
+    supabase.rpc('admin_identity', { person }).then(({ data: doc }) => {
+      setIds((current) => ({ ...current, [person]: typeof doc === 'string' ? doc : 'No registrado' }));
+    });
+  };
+
   const open = data.filter((report) => !report.resolved);
   return (
     <Screen>
@@ -69,6 +77,11 @@ export default function AdminReports() {
             label={`Reportado (${report.reported_role === 'provider' ? 'proveedor' : 'chofer'})`}
             value={`${report.reported_name} · ${report.reported_phone}`}
           />
+          {ids[report.reported_id] ? (
+            <Detail label="Documento del reportado" value={ids[report.reported_id]} />
+          ) : (
+            <Button label="Ver documento del reportado" variant="secondary" onPress={() => showId(report.reported_id)} />
+          )}
           <Detail label="Reportes que acumula" value={String(report.reported_count)} />
           <Detail label="Quién reporta" value={`${report.reporter_name} · ${report.reporter_phone}`} />
           <Detail label="Fecha" value={new Date(report.created_at).toLocaleDateString('es-PE')} />

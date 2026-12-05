@@ -7,6 +7,8 @@ import { Button, ErrorText, Field, Screen, Subtitle, Title } from '@/components/
 import { PRIVACY_VERSION, TERMS_VERSION } from '@/constants/legal';
 import { Colors, Spacing } from '@/constants/theme';
 import { authErrorMessage } from '@/lib/errors';
+import { rememberDni } from '@/lib/auth';
+import { invalidDni } from '@/lib/legal';
 import { supabase } from '@/lib/supabase';
 
 type Role = 'driver' | 'provider';
@@ -20,6 +22,7 @@ export default function Register() {
   const [role, setRole] = useState<Role>('driver');
   const [fullName, setFullName] = useState('');
   const [businessName, setBusinessName] = useState('');
+  const [dni, setDni] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,6 +35,8 @@ export default function Register() {
     if (fullName.trim().length < 3) return 'Escribe tu nombre completo.';
     if (role === 'provider' && businessName.trim().length < 2)
       return 'Escribe el nombre de tu negocio (puede ser tu propio nombre).';
+    const badDni = invalidDni(dni);
+    if (badDni) return badDni;
     if (!/^9\d{8}$/.test(phone)) return 'El celular debe tener 9 dígitos y empezar con 9.';
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return 'Escribe un correo válido.';
     if (password.length < 8) return 'La contraseña debe tener al menos 8 caracteres.';
@@ -46,6 +51,8 @@ export default function Register() {
     }
     setBusy(true);
     setError(null);
+    // El documento se guarda aparte del perfil, apenas exista la sesión. Si falla, se pide al entrar.
+    rememberDni(dni);
     const { data, error: authError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -122,6 +129,13 @@ export default function Register() {
           placeholder="Ej. Grúas Pérez"
         />
       ) : null}
+      <Field
+        label="DNI o carné de extranjería"
+        value={dni}
+        onChangeText={(text) => setDni(text.replace(/\D/g, '').slice(0, 9))}
+        keyboardType="number-pad"
+        placeholder="Solo números"
+      />
       <Field
         label="Celular"
         value={phone}

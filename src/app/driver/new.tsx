@@ -22,7 +22,7 @@ import { useAuth } from '@/lib/auth';
 import { formatSoles } from '@/lib/format';
 import { getCurrentCoords } from '@/lib/location';
 import { uploadRequestPhoto } from '@/lib/request-photo';
-import { buildDetails, DRIVER_DECLARATION, missingAnswer, QUESTIONS, SERVICE_NOTICE } from '@/lib/service-forms';
+import { buildDetails, driverDeclaration, missingAnswer, QUESTIONS, SERVICE_NOTICE } from '@/lib/service-forms';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import type { Coords } from '@/lib/types';
@@ -169,8 +169,8 @@ export default function NewRequest() {
       setError(`Falta responder: ${missing.label}`);
       return;
     }
-    if (DRIVER_DECLARATION[service.id] && !declared) {
-      setError('Para pedir este servicio debes aceptar la declaración.');
+    if (!declared) {
+      setError('Para pedir el servicio debes aceptar la declaración.');
       return;
     }
     if (address.trim().length < 5) {
@@ -192,12 +192,8 @@ export default function NewRequest() {
         address: address.trim(),
         vehicle: vehicle.trim(),
         description: description.trim(),
-        details: [
-          ...buildDetails(service.id, answers),
-          ...(DRIVER_DECLARATION[service.id]
-            ? [{ label: 'Declaración del chofer', value: `Aceptada el ${new Date().toLocaleString('es-PE')}` }]
-            : []),
-        ],
+        details: buildDetails(service.id, answers),
+        declaration: driverDeclaration(service.id),
         ...(photoPath ? { photo_path: photoPath } : {}),
       })
       .select('id')
@@ -346,16 +342,17 @@ export default function NewRequest() {
         <Button label="Elegir de la galería" variant="secondary" onPress={() => void takePhoto('library')} />
       </Card>
 
-      {DRIVER_DECLARATION[service.id] ? (
-        <Card highlight>
-          <Text style={styles.hint}>{DRIVER_DECLARATION[service.id]}</Text>
-          <Choice
-            options={[{ id: 'yes', label: 'Acepto esta declaración' }]}
-            selected={declared ? ['yes'] : []}
-            onToggle={() => setDeclared((value) => !value)}
-          />
-        </Card>
-      ) : null}
+      <Card highlight>
+        <Text style={styles.hint}>{driverDeclaration(service.id)}</Text>
+        <Choice
+          options={[{ id: 'yes', label: 'Acepto esta declaración' }]}
+          selected={declared ? ['yes'] : []}
+          onToggle={() => {
+            setDeclared((value) => !value);
+            setError(null);
+          }}
+        />
+      </Card>
 
       {error ? <ErrorText>{error}</ErrorText> : null}
 

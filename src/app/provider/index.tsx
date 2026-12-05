@@ -267,6 +267,7 @@ export default function ProviderHome() {
         />
       ) : null}
       <Button label="Mi cuenta" variant="secondary" onPress={() => router.push('/account')} />
+      <Button label="Ayuda y reclamos" variant="secondary" onPress={() => router.push('/help')} />
     </Screen>
   );
 }

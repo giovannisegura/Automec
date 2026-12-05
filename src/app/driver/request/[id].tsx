@@ -449,6 +449,10 @@ export default function DriverRequest() {
                   onPress={() => void loadReviews(offer.provider_id)}
                 />
               )}
+              <Text style={styles.offerNote}>
+                Al aceptar, tú y el proveedor verán el nombre y el celular del otro para coordinar
+                por llamada o WhatsApp.
+              </Text>
               <Button
                 label="Aceptar esta oferta"
                 onPress={() => void accept(offer.id)}

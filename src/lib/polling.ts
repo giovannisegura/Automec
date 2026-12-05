@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 
 /**
  * Carga datos al abrir la pantalla y los vuelve a pedir cada pocos segundos,
@@ -31,7 +31,8 @@ export function usePolling<T>(load: () => Promise<T>, everyMs = 5000) {
     };
   }, [everyMs, manual]);
 
-  return { data, failed, refresh: () => setManual((n) => n + 1) };
+  const refresh = useCallback(() => setManual((n) => n + 1), []);
+  return { data, failed, refresh };
 }
 
 /** Convierte una respuesta de Supabase en dato o error. */

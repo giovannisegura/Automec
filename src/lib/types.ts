@@ -12,6 +12,8 @@ export type Profile = {
   marketing_opt_in: boolean;
   /** Foto de la persona; obligatoria para pedir u ofrecer servicios. */
   photo_path: string | null;
+  /** Ya registró su número de DNI (el número no se guarda en el perfil). */
+  has_id: boolean;
 };
 
 export type Provider = {
