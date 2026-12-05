@@ -43,7 +43,7 @@ export default function ClaimForm() {
     if (isBook && address.trim().length < 5) return setError('Escribe tu domicilio.');
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Escribe un correo válido para enviarte la respuesta.');
     if (detail.trim().length < 10) return setError('Cuéntanos con más detalle qué pasó o qué necesitas.');
-    if (isBook && request.trim().length < 3) return setError('Escribe qué pides (por ejemplo, la devolución de un monto).');
+    if (isBook && request.trim().length < 3) return setError('Escribe qué pides.');
     const value = amount ? Number(amount.replace(',', '.')) : null;
     if (value !== null && (!Number.isFinite(value) || value < 0 || value > 99999)) return setError('Revisa el monto.');
 
@@ -186,7 +186,7 @@ export default function ClaimForm() {
           label="¿Qué pides?"
           value={request}
           onChangeText={(text) => setRequest(text.slice(0, 1000))}
-          placeholder="Ej. Que me devuelvan S/ 30"
+          placeholder="Ej. Que revisen la cuenta de ese proveedor"
           multiline
         />
       ) : null}
@@ -195,8 +195,9 @@ export default function ClaimForm() {
       <Button label="Enviar" loading={busy} onPress={() => void submit()} />
       {isBook ? (
         <Text style={styles.small}>
-          Presentar un reclamo no impide acudir a otras vías ni es requisito para denunciar ante
-          Indecopi.
+          Automec no presta ni cobra el servicio de auxilio: las devoluciones se piden al proveedor
+          que lo realizó. Presentar un reclamo no impide acudir a otras vías ni es requisito para
+          denunciar ante Indecopi.
         </Text>
       ) : null}
     </Screen>

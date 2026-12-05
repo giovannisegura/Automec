@@ -157,7 +157,7 @@ export const QUESTIONS: Record<string, Question[]> = {
 
 /** Aviso que ve el chofer antes de pedir ciertos servicios. */
 const DRIVER_BASE =
-  'Declaro que el vehículo es mío o que tengo autorización de su propietario para pedir este servicio, que puedo demostrarlo si me lo piden, y que lo que solicito es legal. Entiendo que Automec solo me pone en contacto con proveedores independientes y que no responde por el servicio, por daños o pérdidas, ni por el uso indebido que alguien haga de la aplicación.';
+  'Declaro que el vehículo es mío o que tengo autorización de su propietario para pedir este servicio, que puedo demostrarlo si me lo piden, y que lo que solicito es legal. Entiendo que Automec solo me pone en contacto con proveedores independientes que el pago es directo al proveedor, y que Automec no responde por el servicio, por daños o pérdidas, ni por el uso indebido de la aplicación, y no hace reembolsos ni devoluciones.';
 
 const DRIVER_EXTRA: Record<string, string> = {
   tow: 'Autorizo el traslado del vehículo al destino que indiqué.',
@@ -169,7 +169,7 @@ const DRIVER_EXTRA: Record<string, string> = {
 };
 
 const PROVIDER_BASE =
-  'Declaro que brindo este servicio por mi cuenta, con mis propios medios y con mis permisos y documentos en regla; que antes de actuar comprobaré que quien lo pide demuestre ser dueño del vehículo o tener autorización; y que respondo personalmente por mi trabajo y por los daños que cause. Entiendo que Automec solo nos pone en contacto y no responde por el servicio.';
+  'Declaro que brindo este servicio por mi cuenta, con mis propios medios y con mis permisos y documentos en regla; que antes de actuar comprobaré que quien lo pide demuestre ser dueño del vehículo o tener autorización; y que respondo personalmente por mi trabajo y por los daños que cause. Entiendo que Automec solo nos pone en contacto y no responde por el servicio, y que cualquier devolución o reclamo del chofer por mi trabajo me corresponde a mí.';
 
 const PROVIDER_EXTRA: Record<string, string> = {
   tow: 'No trasladaré el vehículo si la persona no demuestra que es suyo o que está autorizada.',

@@ -58,6 +58,7 @@ export const TERMS: LegalSection[] = [
     title: '5. Precios y pagos',
     paragraphs: [
       'El precio lo fija cada proveedor en su oferta. El pago se realiza directamente entre el chofer y el proveedor, en efectivo o por los medios que el proveedor indique aceptar (por ejemplo, Yape o Plin). Automec no recibe, custodia ni transfiere ese dinero.',
+      'El chofer paga el servicio directamente al proveedor. Automec no cobra, no recibe ni custodia ese dinero. Por eso Automec no hace reembolsos, devoluciones ni compensaciones por un servicio mal hecho, incompleto, tardío o no prestado, ni por cobros indebidos del proveedor: cualquier devolución debe pedirse al proveedor que cobró.',
       'Por ahora el uso de Automec es gratuito. Automec podrá cobrar a los proveedores una comisión por cada servicio terminado; antes de aplicarla la informará en la aplicación, indicando el porcentaje. La comisión nunca se cobra al chofer por encima del precio ofertado.',
       'Si en el futuro se habilita el pago con tarjeta dentro de la aplicación, será procesado por una pasarela de pagos autorizada y se informarán sus condiciones antes de usarlo.',
       'Cualquier cobro adicional al monto ofertado debe ser acordado expresamente por el chofer antes de que se realice el trabajo. Si al revisar el vehículo el trabajo resulta distinto, el proveedor puede proponer un precio nuevo en la aplicación; solo vale si el chofer lo acepta allí.',
@@ -95,6 +96,7 @@ export const TERMS: LegalSection[] = [
       'Automec no garantiza que siempre haya proveedores disponibles ni que la aplicación funcione sin interrupciones. En una emergencia que ponga en riesgo la vida o la seguridad, comunícate primero con los servicios de emergencia (Policía 105, Bomberos 116, SAMU 106).',
       'Automec no participa en el acuerdo ni en el pago entre chofer y proveedor. En la medida en que la ley lo permita, Automec no responde por estafas, fraudes, engaños, suplantaciones de identidad, robos, cobros indebidos ni por cualquier otro acto ilícito o daño cometido por un usuario contra otro o contra terceros. Cada usuario es responsable de sus propios actos y de la decisión de contratar o de atender a otra persona.',
       'Antes de aceptar una oferta u ofrecer un servicio, revisa la foto, los checks y las calificaciones de la otra persona, y confirma que quien llega es quien aparece en la aplicación. Si algo no te da confianza, no continúes. Si eres víctima de un delito, denúncialo ante la Policía Nacional (105); Automec colaborará con las autoridades que lo requieran conforme a ley.',
+      'Automec solo ofrece la plataforma que pone en contacto a choferes y proveedores. No presta el servicio de auxilio, no lo supervisa y no garantiza su resultado. Si el servicio no fue satisfactorio, el reclamo y cualquier devolución corresponden al proveedor que lo prestó; Automec puede recibir el reclamo, trasladarlo al proveedor y tomar medidas sobre su cuenta, pero no paga indemnizaciones ni devuelve dinero por él.',
       'Nada de lo indicado limita los derechos que la ley reconoce a los consumidores, ni la responsabilidad de Automec por sus propios actos cuando medie dolo o culpa inexcusable.',
     ],
   },
@@ -141,6 +143,7 @@ export const TERMS: LegalSection[] = [
     title: '15. Reclamos',
     paragraphs: [
       `Automec cuenta con un Libro de Reclamaciones virtual dentro de la aplicación, en "Ayuda y reclamos". También puedes escribir a ${OPERATOR.email}. Responderemos los reclamos y quejas en un plazo máximo de 15 días hábiles, conforme al Código de Protección y Defensa del Consumidor.`,
+      'Los reclamos sobre el trabajo o el cobro de un proveedor se dirigen a ese proveedor. Automec los registra, se los traslada y puede suspender o cerrar su cuenta, pero no devuelve dinero ni compensa por servicios de terceros.',
     ],
   },
   {

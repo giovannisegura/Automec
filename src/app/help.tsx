@@ -55,6 +55,12 @@ export default function Help() {
           Conforme al Código de Protección y Defensa del Consumidor. Reclamo: no estás conforme con
           el servicio. Queja: no estás conforme con la atención.
         </Text>
+        <Text style={styles.text}>
+          Importante: Automec solo te conecta con proveedores independientes y no cobra el servicio.
+          Si el trabajo o el cobro no fue correcto, la devolución se le pide al proveedor. Nosotros
+          registramos tu reclamo, se lo trasladamos y podemos cerrar su cuenta, pero no devolvemos
+          dinero.
+        </Text>
         <Text style={styles.small}>
           {OPERATOR.legalName} · RUC {OPERATOR.ruc} · {OPERATOR.address}
         </Text>

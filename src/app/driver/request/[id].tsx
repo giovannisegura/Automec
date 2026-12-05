@@ -251,6 +251,7 @@ export default function DriverRequest() {
       request.vehicle ? `Vehículo: ${request.vehicle}` : '',
       `Lugar: ${request.address}`,
       `Código: ${request.id.slice(0, 8).toUpperCase()}`,
+      'Servicio prestado y cobrado por el proveedor. Automec solo conecta a las partes y no hace reembolsos.',
       'Este comprobante es informativo y no reemplaza a una boleta o factura.',
     ];
     void Share.share({ message: lines.filter(Boolean).join('\n') }).catch(() => undefined);
@@ -451,7 +452,8 @@ export default function DriverRequest() {
               )}
               <Text style={styles.offerNote}>
                 Al aceptar, tú y el proveedor verán el nombre y el celular del otro para coordinar
-                por llamada o WhatsApp.
+                por llamada o WhatsApp. El acuerdo y el pago son directos entre ustedes: Automec
+                solo los conecta y no hace reembolsos.
               </Text>
               <Button
                 label="Aceptar esta oferta"
