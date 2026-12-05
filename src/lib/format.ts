@@ -51,3 +51,8 @@ export function minutesAgo(iso: string) {
   if (minutes < 60) return `hace ${minutes} min`;
   return `hace ${Math.round(minutes / 60)} h`;
 }
+
+/** Enlace que abre un chat de WhatsApp con ese número. */
+export function whatsappUrl(phone: string) {
+  return `https://wa.me/${phone.replace(/\D/g, '')}`;
+}

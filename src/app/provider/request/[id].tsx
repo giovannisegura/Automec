@@ -13,6 +13,7 @@ import {
   Screen,
   Title,
 } from '@/components/ui';
+import { KeepAwake } from '@/components/keep-awake';
 import { MapView } from '@/components/map-view';
 import { RatingCard } from '@/components/rating';
 import { Colors } from '@/constants/theme';
@@ -24,6 +25,7 @@ import {
   formatSoles,
   minutesAgo,
   PROVIDER_STATUS,
+  whatsappUrl,
 } from '@/lib/format';
 import type { MapMarker } from '@/lib/map-html';
 import { useRoute } from '@/lib/route';
@@ -203,6 +205,7 @@ export default function ProviderRequest() {
 
   return (
     <Screen>
+      {mine && (request.status === 'accepted' || request.status === 'en_route') ? <KeepAwake /> : null}
       <BackLink />
       <Title>{service ? `${service.icon} ${service.name}` : 'Solicitud'}</Title>
 
@@ -273,6 +276,13 @@ export default function ProviderRequest() {
               label={`Llamar al ${driver.phone}`}
               variant="secondary"
               onPress={() => void Linking.openURL(`tel:${driver.phone}`)}
+            />
+          ) : null}
+          {driver.phone && request.status !== 'completed' && request.status !== 'cancelled' ? (
+            <Button
+              label="Escribir por WhatsApp"
+              variant="secondary"
+              onPress={() => void Linking.openURL(whatsappUrl(driver.phone))}
             />
           ) : null}
         </Card>

@@ -16,7 +16,13 @@ import {
 import { MapView } from '@/components/map-view';
 import { RatingCard, ratingSummary } from '@/components/rating';
 import { Colors, Spacing } from '@/constants/theme';
-import { distanceKm, DRIVER_STATUS, formatDistance, formatSoles } from '@/lib/format';
+import {
+  distanceKm,
+  DRIVER_STATUS,
+  formatDistance,
+  formatSoles,
+  whatsappUrl,
+} from '@/lib/format';
 import type { MapMarker } from '@/lib/map-html';
 import { unwrap, usePolling } from '@/lib/polling';
 import { useAuth } from '@/lib/auth';
@@ -227,6 +233,13 @@ export default function DriverRequest() {
               label={`Llamar al ${contact.phone}`}
               variant="secondary"
               onPress={() => void Linking.openURL(`tel:${contact.phone}`)}
+            />
+          ) : null}
+          {contact?.phone && request.status !== 'completed' && request.status !== 'cancelled' ? (
+            <Button
+              label="Escribir por WhatsApp"
+              variant="secondary"
+              onPress={() => void Linking.openURL(whatsappUrl(contact.phone))}
             />
           ) : null}
         </Card>

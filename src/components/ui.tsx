@@ -80,19 +80,39 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled 
   );
 }
 
-export function Field({ label, ...input }: TextInputProps & { label: string }) {
+export function Field({ label, secureTextEntry, ...input }: TextInputProps & { label: string }) {
   const [focused, setFocused] = useState(false);
+  // En los campos de contraseña se puede ver lo escrito para evitar errores.
+  const [hidden, setHidden] = useState(true);
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor="#9A9DA6"
-        style={[styles.input, input.multiline && styles.inputMultiline, focused && styles.inputFocused]}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        {...input}
-      />
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor="#9A9DA6"
+          style={[
+            styles.input,
+            input.multiline && styles.inputMultiline,
+            focused && styles.inputFocused,
+            secureTextEntry && styles.inputWithToggle,
+          ]}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          secureTextEntry={secureTextEntry && hidden}
+          {...input}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Mostrar contraseña' : 'Ocultar contraseña'}
+            hitSlop={8}
+            onPress={() => setHidden((value) => !value)}
+            style={styles.toggle}>
+            <Text style={styles.toggleLabel}>{hidden ? 'Ver' : 'Ocultar'}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -211,6 +231,9 @@ const styles = StyleSheet.create({
     color: Colors.text,
     backgroundColor: Colors.surface,
   },
+  inputWithToggle: { paddingRight: 84 },
+  toggle: { position: 'absolute', right: Spacing.md, top: 0, bottom: 0, justifyContent: 'center' },
+  toggleLabel: { fontSize: 14, fontWeight: '700', color: Colors.primary },
   inputFocused: { borderColor: Colors.primary, backgroundColor: Colors.background },
   inputMultiline: { minHeight: 90, paddingVertical: Spacing.sm, textAlignVertical: 'top' },
 });
