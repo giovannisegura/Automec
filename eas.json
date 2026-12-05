@@ -12,7 +12,8 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://debzotaufxnqvyoyfyop.supabase.co",
         "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_nHT_N-NRIQZmvZkHnkdHpw_NkLrXw7s"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "android": {
@@ -21,7 +22,8 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://debzotaufxnqvyoyfyop.supabase.co",
         "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_nHT_N-NRIQZmvZkHnkdHpw_NkLrXw7s"
-      }
+      },
+      "channel": "production"
     }
   }
 }
