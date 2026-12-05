@@ -178,7 +178,7 @@ export const PRIVACY: LegalSection[] = [
       'Foto del problema: si decides tomarla al pedir un servicio. Evita que aparezcan personas o datos que no quieras mostrar.',
       'Mensajes que intercambias con la otra parte dentro de la aplicación durante un servicio.',
       'Las declaraciones que aceptas al pedir o al ofrecer un servicio, y los reclamos o solicitudes que presentes.',
-      'Datos para prevenir fraudes: el motivo y el momento en que cancelas un servicio, la distancia entre chofer y proveedor al cancelar, y los reportes que otros usuarios hagan sobre ti.',
+      'Datos para prevenir fraudes: el motivo y el momento en que cancelas un servicio, la distancia entre chofer y proveedor al cancelar, el monto que el chofer confirma haber pagado, y los reportes que otros usuarios hagan sobre ti.',
       'Foto de perfil: una foto de tu rostro, obligatoria para pedir u ofrecer servicios.',
       'Foto del frente de tu DNI o carné de extranjería: obligatoria para pedir u ofrecer servicios; sirve para comprobar que el número que registraste es el tuyo.',
       'Otros documentos que decidas subir (son voluntarios): reverso del DNI, licencia de conducir, tarjeta de propiedad, SOAT, foto del vehículo, ficha RUC, revisión técnica o foto del taller.',

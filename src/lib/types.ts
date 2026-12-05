@@ -72,6 +72,8 @@ export type ServiceRequest = {
   expired: boolean;
   /** Cambio de precio propuesto por el proveedor, a la espera del chofer. */
   proposed_amount: number | null;
+  /** Lo que el chofer confirmó que pagó al terminar. */
+  paid_amount?: number | null;
   proposed_reason: string;
   created_at: string;
 };

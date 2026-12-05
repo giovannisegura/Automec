@@ -37,6 +37,7 @@ const KIND: Record<string, string> = {
   pareja_repite: 'La misma pareja vuelve a cancelar',
   cancela_mucho: 'Cancela muchas veces después de aceptar',
   suelta_mucho: 'Suelta muchos trabajos aceptados',
+  cobro_distinto: 'Cobró un monto distinto al acordado',
   chat: 'Mensaje sospechoso en el chat',
 };
 

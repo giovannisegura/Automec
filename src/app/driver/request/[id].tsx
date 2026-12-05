@@ -17,6 +17,7 @@ import { Avatar } from '@/components/avatar';
 import { Chat } from '@/components/chat';
 import { DocChecks } from '@/components/checks';
 import { MapView } from '@/components/map-view';
+import { PaidCard } from '@/components/paid';
 import { RatingCard, ratingSummary } from '@/components/rating';
 import { RequestDetails } from '@/components/request-details';
 import { SafetyCard } from '@/components/safety';
@@ -409,6 +410,15 @@ export default function DriverRequest() {
 
       {accepted && request.status !== 'cancelled' ? (
         <SafetyCard requestId={request.id} who="proveedor" active={!finished} />
+      ) : null}
+
+      {request.status === 'completed' && accepted ? (
+        <PaidCard
+          requestId={request.id}
+          agreed={accepted.amount}
+          paid={request.paid_amount ?? null}
+          onDone={refresh}
+        />
       ) : null}
 
       {request.status === 'completed' && accepted ? (

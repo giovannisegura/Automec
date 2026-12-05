@@ -676,3 +676,46 @@ begin
   return new;
 end;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Al terminar, el chofer confirma cuánto pagó de verdad
+-- ---------------------------------------------------------------------------
+-- Si el monto no coincide con el acordado en la app, queda una alerta para el administrador.
+alter table public.service_requests
+  add column paid_amount numeric(10, 2) check (paid_amount is null or (paid_amount >= 0 and paid_amount <= 99999));
+
+create function public.confirm_paid(request uuid, paid numeric)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  me uuid := (select auth.uid());
+  provider uuid;
+  agreed numeric;
+begin
+  if paid is null or paid < 0 or paid > 99999 then
+    raise exception 'MONTO_INVALIDO';
+  end if;
+
+  select o.provider_id, o.amount into provider, agreed
+  from public.service_requests r
+  join public.offers o on o.id = r.accepted_offer_id
+  where r.id = request and r.driver_id = me and r.status = 'completed' and r.paid_amount is null;
+
+  if provider is null then
+    raise exception 'NO_PERMITIDO';
+  end if;
+
+  update public.service_requests set paid_amount = round(paid, 2) where id = request;
+
+  if abs(paid - agreed) > 1 then
+    perform public.add_flag(provider, request, 'cobro_distinto',
+      'El chofer dice que pagó S/ ' || round(paid, 2) || ' y en la app se acordó S/ ' || agreed || '.');
+  end if;
+end;
+$$;
+
+revoke execute on function public.confirm_paid(uuid, numeric) from public, anon;
+grant execute on function public.confirm_paid(uuid, numeric) to authenticated;
