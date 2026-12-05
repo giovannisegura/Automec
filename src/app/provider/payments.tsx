@@ -30,7 +30,11 @@ export default function ProviderPayments() {
     ) as Commission[];
     const me = await supabase.from('profiles').select('created_at').eq('id', userId).maybeSingle();
     const joined = (me.data as { created_at?: string } | null)?.created_at ?? null;
-    return { methods: provider.pay_methods, commissions, settings: await loadSettings(), joined };
+    // Los primeros 3 meses desde el registro no se cobra comisión.
+    const freeUntil = joined ? new Date(joined) : null;
+    if (freeUntil) freeUntil.setMonth(freeUntil.getMonth() + 3);
+    const free = freeUntil !== null && freeUntil.getTime() > Date.now();
+    return { methods: provider.pay_methods, commissions, settings: await loadSettings(), freeUntil, free };
   }, 20000);
 
   if (!data) {
@@ -44,11 +48,7 @@ export default function ProviderPayments() {
     );
   }
 
-  const { methods, commissions, settings, joined } = data;
-  // Los primeros 3 meses desde el registro no se cobra comisión.
-  const freeUntil = joined ? new Date(joined) : null;
-  if (freeUntil) freeUntil.setMonth(freeUntil.getMonth() + 3);
-  const free = freeUntil !== null && freeUntil.getTime() > Date.now();
+  const { methods, commissions, settings, freeUntil, free } = data;
   const debt = commissions.reduce((sum, item) => sum + Number(item.fee), 0);
 
   async function toggle(id: PayMethod) {
