@@ -240,6 +240,7 @@ export default function ProviderHome() {
         variant={serviceCount > 0 ? 'secondary' : 'primary'}
         onPress={() => router.push('/provider/services')}
       />
+      <Button label="Pagos" variant="secondary" onPress={() => router.push('/provider/payments')} />
       <Button
         label={`Mis documentos (${provider.doc_types?.length ?? 0} subidos)`}
         variant="secondary"

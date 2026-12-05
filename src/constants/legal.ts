@@ -7,8 +7,8 @@
  * Al cambiar un texto, cambia también su versión: la app volverá a pedir la
  * aceptación a todas las personas la próxima vez que entren.
  */
-export const TERMS_VERSION = '2026-12-04';
-export const PRIVACY_VERSION = '2026-12-04';
+export const TERMS_VERSION = '2026-12-05';
+export const PRIVACY_VERSION = '2026-12-05';
 
 /** Datos de quien opera Automec, según su ficha RUC. */
 export const OPERATOR = {
@@ -56,7 +56,9 @@ export const TERMS: LegalSection[] = [
   {
     title: '5. Precios y pagos',
     paragraphs: [
-      'El precio lo fija cada proveedor en su oferta. El pago se realiza directamente entre el chofer y el proveedor, por ahora en efectivo. Automec no recibe, custodia ni transfiere ese dinero.',
+      'El precio lo fija cada proveedor en su oferta. El pago se realiza directamente entre el chofer y el proveedor, en efectivo o por los medios que el proveedor indique aceptar (por ejemplo, Yape o Plin). Automec no recibe, custodia ni transfiere ese dinero.',
+      'Por ahora el uso de Automec es gratuito. Automec podrá cobrar a los proveedores una comisión por cada servicio terminado; antes de aplicarla la informará en la aplicación, indicando el porcentaje. La comisión nunca se cobra al chofer por encima del precio ofertado.',
+      'Si en el futuro se habilita el pago con tarjeta dentro de la aplicación, será procesado por una pasarela de pagos autorizada y se informarán sus condiciones antes de usarlo.',
       'Cualquier cobro adicional al monto ofertado debe ser acordado expresamente por el chofer antes de que se realice el trabajo.',
       'La emisión del comprobante de pago que corresponda es obligación del proveedor.',
     ],
@@ -76,9 +78,12 @@ export const TERMS: LegalSection[] = [
     ],
   },
   {
-    title: '8. Verificación de proveedores',
+    title: '8. Foto, documentos y "checks"',
     paragraphs: [
-      'Automec revisa la información de los proveedores antes de habilitarlos. Esa revisión reduce riesgos, pero no constituye una garantía sobre la persona ni sobre su trabajo.',
+      'Para pedir u ofrecer un servicio es obligatorio subir una foto real y reciente de tu rostro. Además, choferes y proveedores pueden subir voluntariamente documentos (DNI, licencia de conducir, tarjeta de propiedad, SOAT y otros).',
+      'La foto y los documentos se piden con un único fin: dar seguridad a ambas partes. La otra persona nunca ve tus documentos: solo ve tu foto y una marca ("check") que indica qué documentos presentaste. Con esa información cada quien decide libremente si acepta una oferta o si ofrece su servicio.',
+      'Un check indica únicamente que la persona subió una imagen de ese documento. Automec revisa a los proveedores antes de habilitarlos y puede descartar documentos que no correspondan, pero no certifica la autenticidad, vigencia ni validez de ningún documento, ni la identidad, los antecedentes o la conducta de ninguna persona. Esa revisión reduce riesgos; no es una garantía.',
+      'Está prohibido subir fotos o documentos falsos, ajenos o adulterados. Quien lo haga responde personalmente por ello y su cuenta será cerrada.',
     ],
   },
   {
@@ -86,6 +91,8 @@ export const TERMS: LegalSection[] = [
     paragraphs: [
       'Los servicios de auxilio son prestados por proveedores independientes. En la medida en que la ley lo permita, Automec no responde por la calidad, oportunidad o resultado de esos servicios; por daños al vehículo, a las personas o a sus bienes ocurridos durante su prestación; ni por el incumplimiento de lo acordado entre chofer y proveedor.',
       'Automec no garantiza que siempre haya proveedores disponibles ni que la aplicación funcione sin interrupciones. En una emergencia que ponga en riesgo la vida o la seguridad, comunícate primero con los servicios de emergencia (Policía 105, Bomberos 116, SAMU 106).',
+      'Automec no participa en el acuerdo ni en el pago entre chofer y proveedor. En la medida en que la ley lo permita, Automec no responde por estafas, fraudes, engaños, suplantaciones de identidad, robos, cobros indebidos ni por cualquier otro acto ilícito o daño cometido por un usuario contra otro o contra terceros. Cada usuario es responsable de sus propios actos y de la decisión de contratar o de atender a otra persona.',
+      'Antes de aceptar una oferta u ofrecer un servicio, revisa la foto, los checks y las calificaciones de la otra persona, y confirma que quien llega es quien aparece en la aplicación. Si algo no te da confianza, no continúes. Si eres víctima de un delito, denúncialo ante la Policía Nacional (105); Automec colaborará con las autoridades que lo requieran conforme a ley.',
       'Nada de lo indicado limita los derechos que la ley reconoce a los consumidores, ni la responsabilidad de Automec por sus propios actos cuando medie dolo o culpa inexcusable.',
     ],
   },
@@ -135,20 +142,26 @@ export const PRIVACY: LegalSection[] = [
       'Datos de registro: nombre, número de celular, correo electrónico y, si eres proveedor, el nombre de tu negocio y los servicios que ofreces.',
       'Ubicación: la posición del chofer al pedir un servicio, y la posición del proveedor mientras tiene la aplicación abierta y está disponible o atendiendo un servicio.',
       'Datos del servicio: referencia del lugar, descripción del problema, datos del vehículo, ofertas, montos, estados del servicio y calificaciones.',
-      'No recogemos datos de tarjetas ni de cuentas bancarias.',
+      'Foto de perfil: una foto de tu rostro, obligatoria para pedir u ofrecer servicios.',
+      'Documentos que decidas subir (son voluntarios): imágenes de tu DNI, licencia de conducir, tarjeta de propiedad, SOAT, foto del vehículo o ficha RUC.',
+      'Datos de pago: la forma de pago usada en cada servicio (efectivo, Yape o Plin), el monto y, en el caso de los proveedores, la comisión que corresponda. No recogemos datos de tarjetas ni de cuentas bancarias de los usuarios.',
+      'Identificador de tu teléfono para enviarte notificaciones sobre tus servicios.',
     ],
   },
   {
     title: '3. Para qué los usamos',
     paragraphs: [
       'Para crear y administrar tu cuenta; poner en contacto a choferes y proveedores; mostrar la ubicación y el avance del servicio; verificar a los proveedores; calcular y mostrar calificaciones; atender consultas y reclamos; prevenir fraudes; y cumplir obligaciones legales.',
+      'Tu foto y tus documentos se usan exclusivamente para garantizar la seguridad de ambas partes: permitir que chofer y proveedor se reconozcan, que cada uno decida con información si acepta o brinda el servicio, y prevenir suplantaciones y fraudes. No se usan con fines publicitarios ni para ningún otro fin.',
+      'Las notificaciones se usan solo para avisarte de solicitudes, ofertas y cambios en tus servicios.',
       'Solo si lo autorizas de forma separada, te enviaremos novedades y promociones. Puedes retirar esa autorización cuando quieras desde "Mi cuenta".',
     ],
   },
   {
     title: '4. Con quién se comparten',
     paragraphs: [
-      'Con la otra parte del servicio: el proveedor ve la ubicación y los datos de la solicitud; el chofer ve el nombre del negocio, su calificación y su distancia. El nombre y el celular de cada uno solo se muestran al otro cuando la oferta ha sido aceptada.',
+      'Con la otra parte del servicio: el proveedor ve la ubicación y los datos de la solicitud, así como la foto del chofer y los checks de sus documentos; el chofer ve el nombre del negocio, su foto, los checks de sus documentos, su calificación y su distancia. El nombre y el celular de cada uno solo se muestran al otro cuando la oferta ha sido aceptada.',
+      'Las imágenes de tus documentos no se muestran nunca a otros usuarios: solo las ve el equipo de Automec encargado de la revisión. Los demás solo ven el check que indica que presentaste ese documento.',
       'Con los proveedores tecnológicos que alojan y operan la plataforma, que actúan como encargados de tratamiento siguiendo nuestras instrucciones.',
       'Con las autoridades, cuando la ley lo exija.',
       'No vendemos tus datos personales.',
@@ -163,7 +176,7 @@ export const PRIVACY: LegalSection[] = [
   {
     title: '6. Cuánto tiempo los conservamos',
     paragraphs: [
-      'Mientras tu cuenta esté activa. Si la eliminas, borramos tus datos de acceso y de contacto, y conservamos los registros de los servicios realizados sin datos que te identifiquen, por el tiempo que exijan las obligaciones legales.',
+      'Mientras tu cuenta esté activa. Si la eliminas, borramos tus datos de acceso y de contacto, tu foto y tus documentos, y conservamos los registros de los servicios realizados sin datos que te identifiquen, por el tiempo que exijan las obligaciones legales.',
     ],
   },
   {

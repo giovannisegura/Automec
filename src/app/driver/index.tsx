@@ -69,6 +69,16 @@ export default function DriverHome() {
         </>
       ) : null}
 
+      {profile && !profile.photo_path ? (
+        <Card highlight>
+          <Text style={styles.activeTitle}>Falta tu foto</Text>
+          <Text style={styles.activeStatus}>
+            Es obligatoria para pedir ayuda: así quien te auxilie sabrá a quién busca.
+          </Text>
+          <Button label="Subir mi foto" onPress={() => router.push('/photo')} />
+        </Card>
+      ) : null}
+
       {!current ? (
         <View style={styles.grid}>
           {services?.map((service) => (
@@ -89,6 +99,11 @@ export default function DriverHome() {
         </View>
       ) : null}
 
+      <Button
+        label="Mis documentos (opcional)"
+        variant="secondary"
+        onPress={() => router.push('/driver/documents')}
+      />
       <Button
         label="Historial de servicios"
         variant="secondary"

@@ -39,6 +39,8 @@ y el chofer elige.
    - `0005_panel_de_administracion.sql`
    - `0006_documentos_del_proveedor.sql`
    - `0007_foto_de_perfil_y_checks.sql`
+   - `0008_documentos_del_chofer_y_pagos.sql`
+   - `0009_notificaciones.sql`
 3. Mientras desarrollamos, desactiva la confirmación por correo:
    **Authentication → Sign In / Providers → Email → Confirm email** (apagado).
 

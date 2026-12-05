@@ -23,6 +23,8 @@ export type Provider = {
   rating_count: number;
   /** Documentos que presentó (solo los nombres; el chofer los ve como checks). */
   doc_types: string[];
+  /** Formas de pago que acepta: 'cash', 'yape', 'plin'. */
+  pay_methods: string[];
 };
 
 export type ServiceType = {
@@ -52,6 +54,8 @@ export type ServiceRequest = {
   description: string;
   vehicle: string;
   accepted_offer_id: string | null;
+  /** Con qué se pagó: lo anota el proveedor al terminar. */
+  payment_method: string | null;
   created_at: string;
 };
 

@@ -15,10 +15,14 @@ import {
 } from '@/components/ui';
 import { KeepAwake } from '@/components/keep-awake';
 import { Avatar } from '@/components/avatar';
+import { DocChecks } from '@/components/checks';
+import { Choice } from '@/components/choice';
 import { MapView } from '@/components/map-view';
 import { RatingCard } from '@/components/rating';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { DRIVER_CHECKS } from '@/lib/documents';
+import { PAY_METHODS, payMethodLabel, type PayMethod } from '@/lib/payments';
 import {
   directionsUrl,
   distanceKm,
@@ -42,6 +46,8 @@ type Loaded = {
   myOffer: Offer | null;
   driver: Contact | null;
   myStars: number | null;
+  /** Checks de documentos del chofer (sin nombre ni celular). */
+  driverDocs: string[];
 };
 
 /** Siguiente paso que puede dar el proveedor elegido en cada estado. */
@@ -62,12 +68,13 @@ export default function ProviderRequest() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [paidWith, setPaidWith] = useState<PayMethod>('cash');
 
   const { data, failed, refresh } = usePolling(async (): Promise<Loaded> => {
     const result = await supabase.from('service_requests').select('*').eq('id', id).maybeSingle();
     if (result.error) throw result.error;
     const request = result.data as ServiceRequest | null;
-    if (!request) return { request: null, myOffer: null, driver: null, myStars: null };
+    if (!request) return { request: null, myOffer: null, driver: null, myStars: null, driverDocs: [] };
 
     const offers = unwrap(
       await supabase.from('offers').select('*').eq('request_id', id).eq('provider_id', userId),
@@ -95,7 +102,10 @@ export default function ProviderRequest() {
         .maybeSingle();
       myStars = (rating.data as { stars: number } | null)?.stars ?? null;
     }
-    return { request, myOffer, driver, myStars };
+    // Antes de ofertar solo veo su foto y qué documentos presentó.
+    const card = await supabase.rpc('request_driver_card', { request: id });
+    const driverDocs = (card.data as { doc_types: string[] }[] | null)?.[0]?.doc_types ?? [];
+    return { request, myOffer, driver, myStars, driverDocs };
   });
 
   // Mi ubicación se comparte con el chofer solo si eligió mi oferta y aún no llego.
@@ -124,7 +134,7 @@ export default function ProviderRequest() {
     );
   }
 
-  const { request, myOffer, driver, myStars } = data;
+  const { request, myOffer, driver, myStars, driverDocs } = data;
   if (!request) {
     return (
       <Screen>
@@ -199,6 +209,10 @@ export default function ProviderRequest() {
   async function advance(status: RequestStatus) {
     setBusy(true);
     setError(null);
+    if (status === 'completed') {
+      // Queda anotado con qué pagó el chofer.
+      await supabase.rpc('set_payment_method', { request: id, method: paidWith });
+    }
     const { error: rpcError } = await supabase.rpc('advance_request', {
       request: id,
       new_status: status,
@@ -220,7 +234,8 @@ export default function ProviderRequest() {
           <Detail label="Monto acordado" value={formatSoles(myOffer.amount)} />
           {request.status === 'completed' ? (
             <Text style={styles.text}>
-              Cobra {formatSoles(myOffer.amount)} en efectivo al chofer.
+              Cobraste {formatSoles(myOffer.amount)}
+              {request.payment_method ? ` (${payMethodLabel(request.payment_method)})` : ''}.
             </Text>
           ) : null}
         </Card>
@@ -273,6 +288,21 @@ export default function ProviderRequest() {
         ) : null}
       </Card>
 
+      {!mine && !finished ? (
+        <Card>
+          <View style={styles.person}>
+            <Avatar userId={request.driver_id} size={72} />
+            <View style={styles.personText}>
+              <Text style={styles.who}>Quién pide ayuda</Text>
+              <Text style={styles.text}>
+                Mira su foto y sus documentos antes de ofertar. Tú decides si lo atiendes.
+              </Text>
+            </View>
+          </View>
+          <DocChecks docTypes={driverDocs} checks={DRIVER_CHECKS} />
+        </Card>
+      ) : null}
+
       {mine && driver ? (
         <Card>
           <View style={styles.person}>
@@ -281,6 +311,7 @@ export default function ProviderRequest() {
               <Detail label="Chofer" value={driver.full_name} />
             </View>
           </View>
+          {!finished ? <DocChecks docTypes={driverDocs} checks={DRIVER_CHECKS} /> : null}
           {driver.phone && request.status !== 'completed' && request.status !== 'cancelled' ? (
             <Button
               label={`Llamar al ${driver.phone}`}
@@ -330,6 +361,14 @@ export default function ProviderRequest() {
         <Button label="Enviar oferta" onPress={() => void sendOffer()} loading={busy} />
       ) : null}
 
+      {nextStep?.status === 'completed' && myOffer ? (
+        <Card>
+          <Text style={styles.who}>¿Cómo te pagó el chofer?</Text>
+          <Text style={styles.text}>Cobra {formatSoles(myOffer.amount)} antes de marcar el trabajo como terminado.</Text>
+          <Choice options={PAY_METHODS} selected={[paidWith]} onToggle={setPaidWith} />
+        </Card>
+      ) : null}
+
       {nextStep ? (
         <Button
           label={nextStep.label}
@@ -343,7 +382,8 @@ export default function ProviderRequest() {
 
 const styles = StyleSheet.create({
   person: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  personText: { flex: 1 },
+  personText: { flex: 1, gap: 4 },
+  who: { fontSize: 17, fontWeight: '800', color: Colors.text },
   status: { fontSize: 20, fontWeight: '700', color: Colors.text },
   text: { fontSize: 15, lineHeight: 21, color: Colors.text },
 });

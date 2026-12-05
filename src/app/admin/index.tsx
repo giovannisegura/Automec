@@ -202,6 +202,12 @@ export default function AdminHome() {
         );
       })}
 
+      <Button label="Pagos y comisión" onPress={() => router.push('/admin/business')} />
+      <Button
+        label="Documentos de choferes"
+        variant="secondary"
+        onPress={() => router.push('/admin/drivers')}
+      />
       <Button label="Mi cuenta" variant="secondary" onPress={() => router.push('/account')} />
     </Screen>
   );

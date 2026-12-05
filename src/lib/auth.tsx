@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { forgetPushToken } from './push';
 import { isSupabaseConfigured, supabase } from './supabase';
 import type { Profile } from './types';
 
@@ -69,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const signOut = useCallback(async () => {
+    await forgetPushToken().catch(() => undefined);
     await supabase.auth.signOut();
   }, []);
 

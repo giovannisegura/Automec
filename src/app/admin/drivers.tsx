@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+
+import { Avatar } from '@/components/avatar';
+import { BackLink, Button, Card, Detail, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
+import { Colors, Spacing } from '@/constants/theme';
+import { docLabel, documentUrl } from '@/lib/documents';
+import { unwrap, usePolling } from '@/lib/polling';
+import { supabase } from '@/lib/supabase';
+
+type Driver = { id: string; full_name: string; phone: string; doc_types: string[] };
+type Document = { driver_id: string; doc_type: string; path: string };
+
+/** Documentos que subieron los choferes, para descartar los que no correspondan. */
+export default function AdminDrivers() {
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const { data, failed, refresh } = usePolling(async () => {
+    const drivers = unwrap(await supabase.rpc('admin_list_drivers')) as Driver[];
+    const documents = unwrap(
+      await supabase.from('driver_documents').select('driver_id, doc_type, path'),
+    ) as Document[];
+    return { drivers, documents };
+  }, 20000);
+
+  if (!data) {
+    if (!failed) return <LoadingScreen />;
+    return (
+      <Screen>
+        <BackLink />
+        <ErrorText>No pudimos cargar los choferes. Revisa tu conexión.</ErrorText>
+        <Button label="Reintentar" onPress={refresh} />
+      </Screen>
+    );
+  }
+
+  const open = (path: string) =>
+    documentUrl(path)
+      .then((url) => Linking.openURL(url))
+      .catch(() => setError('No se pudo abrir el documento. Inténtalo de nuevo.'));
+
+  const remove = (driverId: string, docType: string) => {
+    setBusy(driverId + docType);
+    setError('');
+    supabase
+      .rpc('admin_remove_driver_document', { driver: driverId, doc: docType })
+      .then(({ error: failure }) => {
+        setBusy('');
+        if (failure) setError('No se pudo descartar el documento. Inténtalo de nuevo.');
+        refresh();
+      });
+  };
+
+  return (
+    <Screen>
+      <BackLink />
+      <Title>Documentos de choferes</Title>
+      <Subtitle>
+        Aquí aparecen los choferes que subieron algún documento. Si uno no corresponde, descártalo:
+        pierde ese check ante los proveedores.
+      </Subtitle>
+      {error ? <ErrorText>{error}</ErrorText> : null}
+      {data.drivers.length === 0 ? <Subtitle>Ningún chofer ha subido documentos todavía.</Subtitle> : null}
+
+      {data.drivers.map((driver) => (
+        <Card key={driver.id}>
+          <View style={styles.person}>
+            <Avatar userId={driver.id} size={64} />
+            <Text style={styles.name}>{driver.full_name}</Text>
+          </View>
+          <Detail label="Celular" value={driver.phone} />
+          {data.documents
+            .filter((document) => document.driver_id === driver.id)
+            .map((document) => (
+              <View key={document.doc_type} style={styles.document}>
+                <Text style={styles.documentName}>✓ {docLabel(document.doc_type)}</Text>
+                <View style={styles.actions}>
+                  <View style={styles.action}>
+                    <Button label="Ver" variant="secondary" onPress={() => void open(document.path)} />
+                  </View>
+                  <View style={styles.action}>
+                    <Button
+                      label="Descartar"
+                      variant="secondary"
+                      loading={busy === driver.id + document.doc_type}
+                      disabled={busy !== ''}
+                      onPress={() => remove(driver.id, document.doc_type)}
+                    />
+                  </View>
+                </View>
+              </View>
+            ))}
+        </Card>
+      ))}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  person: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  name: { flex: 1, fontSize: 17, fontWeight: '700', color: Colors.text },
+  document: { gap: Spacing.xs },
+  documentName: { fontSize: 15, fontWeight: '700', color: Colors.success },
+  actions: { flexDirection: 'row', gap: Spacing.sm },
+  action: { flex: 1 },
+});

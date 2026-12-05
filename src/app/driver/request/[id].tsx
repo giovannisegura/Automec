@@ -28,6 +28,7 @@ import {
 import type { MapMarker } from '@/lib/map-html';
 import { unwrap, usePolling } from '@/lib/polling';
 import { useAuth } from '@/lib/auth';
+import { payMethodLabel, payMethodsText } from '@/lib/payments';
 import { useRoute } from '@/lib/route';
 import { useServiceTypes } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
@@ -42,6 +43,7 @@ type ProviderRow = {
   rating_avg: number | null;
   rating_count: number;
   doc_types: string[];
+  pay_methods: string[];
 };
 
 export default function DriverRequest() {
@@ -65,11 +67,12 @@ export default function DriverRequest() {
     const reputations = new Map<string, string>();
     const positions = new Map<string, Coords>();
     const documents = new Map<string, string[]>();
+    const payments = new Map<string, string>();
     if (offers.length > 0) {
       const providers = unwrap(
         await supabase
           .from('providers')
-          .select('id, business_name, lat, lng, rating_avg, rating_count, doc_types')
+          .select('id, business_name, lat, lng, rating_avg, rating_count, doc_types, pay_methods')
           .in(
             'id',
             offers.map((offer) => offer.provider_id),
@@ -78,6 +81,7 @@ export default function DriverRequest() {
       for (const provider of providers) {
         names.set(provider.id, provider.business_name);
         documents.set(provider.id, provider.doc_types ?? []);
+        payments.set(provider.id, payMethodsText(provider.pay_methods));
         reputations.set(provider.id, ratingSummary(provider.rating_avg, provider.rating_count));
         if (provider.lat !== null && provider.lng !== null) {
           positions.set(provider.id, { lat: provider.lat, lng: provider.lng });
@@ -117,6 +121,7 @@ export default function DriverRequest() {
       reputations,
       positions,
       documents,
+      payments,
       accepted,
       contact,
       providerCoords,
@@ -146,6 +151,7 @@ export default function DriverRequest() {
     reputations,
     positions,
     documents,
+    payments,
     accepted,
     contact,
     providerCoords,
@@ -217,7 +223,9 @@ export default function DriverRequest() {
         ) : null}
         {request.status === 'completed' && accepted ? (
           <Text style={styles.statusDetail}>
-            Paga {formatSoles(accepted.amount)} en efectivo al proveedor.
+            {request.payment_method
+              ? `Pagaste ${formatSoles(accepted.amount)} (${payMethodLabel(request.payment_method)}).`
+              : `Paga ${formatSoles(accepted.amount)} directamente al proveedor.`}
           </Text>
         ) : null}
       </Card>
@@ -237,6 +245,7 @@ export default function DriverRequest() {
           <DocChecks docTypes={documents.get(accepted.provider_id) ?? []} />
           <Detail label="Monto acordado" value={formatSoles(accepted.amount)} />
           <Detail label="Llegada estimada" value={`${accepted.eta_minutes} min`} />
+          <Detail label="Acepta pago con" value={payments.get(accepted.provider_id) ?? 'Efectivo'} />
           <Detail label="Atiende" value={contact?.full_name ?? ''} />
           <Detail label="Nota" value={accepted.note} />
           {contact?.phone && request.status !== 'completed' && request.status !== 'cancelled' ? (
@@ -284,6 +293,7 @@ export default function DriverRequest() {
                   : ''}
               </Text>
               <Text style={styles.offerEta}>Llega en {offer.eta_minutes} min</Text>
+              <Text style={styles.offerEta}>Acepta: {payments.get(offer.provider_id) ?? 'Efectivo'}</Text>
               {offer.note ? <Text style={styles.offerNote}>{offer.note}</Text> : null}
               <DocChecks docTypes={documents.get(offer.provider_id) ?? []} />
               <Button

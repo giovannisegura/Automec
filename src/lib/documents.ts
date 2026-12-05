@@ -38,15 +38,25 @@ export const CHECKS: { label: string; types: DocType[] }[] = [
   { label: 'RUC', types: ['ruc'] },
 ];
 
+/** Documentos que puede presentar quien pide ayuda (también opcionales). */
+const DRIVER_TYPES: DocType[] = ['dni_front', 'dni_back', 'license', 'vehicle_card', 'soat'];
+export const DRIVER_DOCS = DOCS.filter((spec) => DRIVER_TYPES.includes(spec.type));
+export const DRIVER_CHECKS = CHECKS.filter((check) =>
+  check.types.every((type) => DRIVER_TYPES.includes(type)),
+);
+
+export type DocOwner = 'provider' | 'driver';
+
 export function docLabel(type: string) {
   return DOCS.find((spec) => spec.type === type)?.label ?? type;
 }
 
-/** Sube la foto y la anota como documento del proveedor. Lanza un error si algo falla. */
+/** Sube la foto y la anota como documento de la persona. Lanza un error si algo falla. */
 export async function uploadDocument(
   userId: string,
   type: DocType,
   asset: { uri: string; mimeType?: string | null },
+  owner: DocOwner = 'provider',
 ) {
   const contentType = asset.mimeType ?? 'image/jpeg';
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) {
@@ -58,7 +68,10 @@ export async function uploadDocument(
     .from(DOCS_BUCKET)
     .upload(path, body, { contentType, upsert: true });
   if (uploaded.error) throw uploaded.error;
-  const saved = await supabase.rpc('save_provider_document', { doc: type, file_path: path });
+  const saved = await supabase.rpc(
+    owner === 'driver' ? 'save_driver_document' : 'save_provider_document',
+    { doc: type, file_path: path },
+  );
   if (saved.error) throw saved.error;
 }
 

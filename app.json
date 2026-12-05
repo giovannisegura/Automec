@@ -20,7 +20,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "pe.automec.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
@@ -51,6 +51,13 @@
         {
           "cameraPermission": "Automec usa la cámara para que fotografíes tus documentos.",
           "photosPermission": "Automec accede a tus fotos para que elijas las de tus documentos."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#E11D2E",
+          "defaultChannel": "default"
         }
       ]
     ],
