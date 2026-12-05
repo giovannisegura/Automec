@@ -1,3 +1,4 @@
+import { shrink, type Picked } from './shrink';
 import { supabase } from './supabase';
 
 export const DOCS_BUCKET = 'provider-docs';
@@ -55,15 +56,17 @@ export function docLabel(type: string) {
 export async function uploadDocument(
   userId: string,
   type: DocType,
-  asset: { uri: string; mimeType?: string | null },
+  picked: Picked,
   owner: DocOwner = 'provider',
   /** El teléfono no pudo comprobar la foto: queda sin check hasta que el administrador la apruebe. */
   needsReview = false,
 ) {
-  const contentType = asset.mimeType ?? 'image/jpeg';
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(picked.mimeType ?? 'image/jpeg')) {
     throw new Error('FORMATO');
   }
+  // Lo bastante grande para leer el documento, lo bastante liviano para no llenar el servidor.
+  const asset = await shrink(picked, 1600, 0.6);
+  const contentType = asset.mimeType ?? 'image/jpeg';
   const body = await (await fetch(asset.uri)).arrayBuffer();
   const path = `${userId}/${type}`;
   const uploaded = await supabase.storage

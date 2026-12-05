@@ -1,14 +1,15 @@
+import { shrink, type Picked } from './shrink';
 import { supabase } from './supabase';
 
 const BUCKET = 'profile-photos';
 
 /** Sube la foto de la persona y la anota en su perfil. Lanza un error si algo falla. */
-export async function uploadProfilePhoto(
-  userId: string,
-  asset: { uri: string; mimeType?: string | null },
-) {
+export async function uploadProfilePhoto(userId: string, picked: Picked) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(picked.mimeType ?? 'image/jpeg')) {
+    throw new Error('FORMATO');
+  }
+  const asset = await shrink(picked, 640, 0.7);
   const contentType = asset.mimeType ?? 'image/jpeg';
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) throw new Error('FORMATO');
   const body = await (await fetch(asset.uri)).arrayBuffer();
   const path = `${userId}/photo`;
   const uploaded = await supabase.storage.from(BUCKET).upload(path, body, { contentType, upsert: true });

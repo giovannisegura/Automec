@@ -19,7 +19,7 @@ import { unwrap, usePolling } from '@/lib/polling';
 import { supabase } from '@/lib/supabase';
 
 type Row = { doc_type: string; path: string; status?: string };
-type Asset = { uri: string; mimeType?: string | null };
+type Asset = { uri: string; mimeType?: string | null; width?: number; height?: number };
 /** Foto que el teléfono no pudo comprobar, a la espera de que la persona decida. */
 type Doubt = { type: DocType; asset: Asset; message: string };
 

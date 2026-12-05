@@ -329,7 +329,8 @@ export default function ProviderRequest() {
               <Text style={styles.who}>Quién pide ayuda</Text>
               <Text style={styles.rating}>{driverRating || 'Aún sin calificaciones'}</Text>
               <Text style={styles.text}>
-                Mira su foto y sus documentos antes de ofertar. Tú decides si lo atiendes.
+                Mira su foto y verifica qué documentos tiene validados antes de ofertar. Tú decides si lo
+                atiendes.
               </Text>
             </View>
           </View>
