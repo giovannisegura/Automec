@@ -8,11 +8,13 @@ import { useAuth } from '@/lib/auth';
 import {
   DOCS,
   DRIVER_DOCS,
+  docLabel,
   documentUrl,
   uploadDocument,
   type DocOwner,
   type DocType,
 } from '@/lib/documents';
+import { checkDocument } from '@/lib/doc-check';
 import { unwrap, usePolling } from '@/lib/polling';
 import { supabase } from '@/lib/supabase';
 
@@ -65,6 +67,18 @@ export function DocumentsScreen({ owner }: { owner: DocOwner }) {
     if (!asset) return;
 
     setBusy(type);
+    // Antes de subirla, el teléfono lee la foto y comprueba que sea ese documento.
+    const check = await checkDocument(type, asset.uri);
+    if (check !== 'ok') {
+      const name = docLabel(type);
+      setError(
+        check === 'unreadable'
+          ? `No se puede leer la foto de "${name}". Tómala de nuevo con buena luz, sin reflejos y con el documento completo.`
+          : `Esa foto no parece ser "${name}". Revisa que sea el documento correcto y que se lea bien.`,
+      );
+      setBusy('');
+      return;
+    }
     try {
       await uploadDocument(userId, type, asset, owner);
     } catch (reason) {

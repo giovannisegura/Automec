@@ -17,6 +17,8 @@ import { Avatar } from '@/components/avatar';
 import { DocChecks } from '@/components/checks';
 import { MapView } from '@/components/map-view';
 import { RatingCard, ratingSummary } from '@/components/rating';
+import { SafetyCard } from '@/components/safety';
+import { StatusSteps } from '@/components/status-steps';
 import { Colors, Spacing } from '@/constants/theme';
 import {
   distanceKm,
@@ -159,6 +161,20 @@ export default function DriverRequest() {
   } = data;
   const service = services?.find((item) => item.id === request.service_type_id);
   const pending = offers.filter((offer) => offer.status === 'pending');
+  // Etiquetas para comparar rápido cuando hay varias ofertas.
+  const badges = new Map<string, string>();
+  if (pending.length > 1) {
+    const checks = (offer: Offer) => (documents.get(offer.provider_id) ?? []).length;
+    const cheapest = pending.reduce((best, offer) => (offer.amount < best.amount ? offer : best));
+    const safest = pending.reduce((best, offer) => (checks(offer) > checks(best) ? offer : best));
+    const fastest = pending.reduce((best, offer) => (offer.eta_minutes < best.eta_minutes ? offer : best));
+    const tags = new Map<string, string[]>();
+    const tag = (offer: Offer, label: string) => tags.set(offer.id, [...(tags.get(offer.id) ?? []), label]);
+    tag(cheapest, 'Mejor precio');
+    if (checks(safest) > 0) tag(safest, 'Más documentos');
+    tag(fastest, 'Llega primero');
+    tags.forEach((labels, id) => badges.set(id, labels.join(' · ')));
+  }
   const canCancel = ['open', 'accepted', 'en_route'].includes(request.status);
   const finished = request.status === 'completed' || request.status === 'cancelled';
   const markers: MapMarker[] = [
@@ -208,6 +224,7 @@ export default function DriverRequest() {
 
       <Card highlight>
         <Text style={styles.status}>{DRIVER_STATUS[request.status]}</Text>
+        <StatusSteps status={request.status} />
         {request.status === 'open' ? (
           <Text style={styles.statusDetail}>
             {pending.length === 0
@@ -265,6 +282,10 @@ export default function DriverRequest() {
         </Card>
       ) : null}
 
+      {accepted && request.status !== 'cancelled' ? (
+        <SafetyCard requestId={request.id} who="proveedor" active={!finished} />
+      ) : null}
+
       {request.status === 'completed' && accepted ? (
         <RatingCard
           requestId={request.id}
@@ -281,6 +302,7 @@ export default function DriverRequest() {
           </Subtitle>
           {pending.map((offer) => (
             <Card key={offer.id}>
+              {badges.get(offer.id) ? <Text style={styles.badge}>{badges.get(offer.id)}</Text> : null}
               <View style={styles.offerHeader}>
                 <Avatar userId={offer.provider_id} size={52} />
                 <Text style={styles.offerName}>{names.get(offer.provider_id) || 'Proveedor'}</Text>
@@ -341,6 +363,18 @@ export default function DriverRequest() {
 }
 
 const styles = StyleSheet.create({
+  badge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    overflow: 'hidden',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+    color: Colors.primary,
+    backgroundColor: Colors.primarySoft,
+  },
   person: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   status: { fontSize: 20, fontWeight: '700', color: Colors.text },
   statusDetail: { fontSize: 15, lineHeight: 21, color: Colors.text },

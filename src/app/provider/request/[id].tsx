@@ -18,7 +18,9 @@ import { Avatar } from '@/components/avatar';
 import { DocChecks } from '@/components/checks';
 import { Choice } from '@/components/choice';
 import { MapView } from '@/components/map-view';
-import { RatingCard } from '@/components/rating';
+import { RatingCard, ratingSummary } from '@/components/rating';
+import { SafetyCard } from '@/components/safety';
+import { StatusSteps } from '@/components/status-steps';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { DRIVER_CHECKS } from '@/lib/documents';
@@ -48,6 +50,8 @@ type Loaded = {
   myStars: number | null;
   /** Checks de documentos del chofer (sin nombre ni celular). */
   driverDocs: string[];
+  /** Calificación del chofer, o '' si aún no hay datos. */
+  driverRating: string;
 };
 
 /** Siguiente paso que puede dar el proveedor elegido en cada estado. */
@@ -74,7 +78,7 @@ export default function ProviderRequest() {
     const result = await supabase.from('service_requests').select('*').eq('id', id).maybeSingle();
     if (result.error) throw result.error;
     const request = result.data as ServiceRequest | null;
-    if (!request) return { request: null, myOffer: null, driver: null, myStars: null, driverDocs: [] };
+    if (!request) return { request: null, myOffer: null, driver: null, myStars: null, driverDocs: [], driverRating: '' };
 
     const offers = unwrap(
       await supabase.from('offers').select('*').eq('request_id', id).eq('provider_id', userId),
@@ -104,8 +108,12 @@ export default function ProviderRequest() {
     }
     // Antes de ofertar solo veo su foto y qué documentos presentó.
     const card = await supabase.rpc('request_driver_card', { request: id });
-    const driverDocs = (card.data as { doc_types: string[] }[] | null)?.[0]?.doc_types ?? [];
-    return { request, myOffer, driver, myStars, driverDocs };
+    const row = (
+      card.data as { doc_types: string[]; rating_avg?: number | null; rating_count?: number }[] | null
+    )?.[0];
+    const driverDocs = row?.doc_types ?? [];
+    const driverRating = row?.rating_count ? ratingSummary(row.rating_avg ?? null, row.rating_count) : '';
+    return { request, myOffer, driver, myStars, driverDocs, driverRating };
   });
 
   // Mi ubicación se comparte con el chofer solo si eligió mi oferta y aún no llego.
@@ -134,7 +142,7 @@ export default function ProviderRequest() {
     );
   }
 
-  const { request, myOffer, driver, myStars, driverDocs } = data;
+  const { request, myOffer, driver, myStars, driverDocs, driverRating } = data;
   if (!request) {
     return (
       <Screen>
@@ -231,6 +239,7 @@ export default function ProviderRequest() {
       {mine ? (
         <Card highlight>
           <Text style={styles.status}>{PROVIDER_STATUS[request.status]}</Text>
+          <StatusSteps status={request.status} />
           <Detail label="Monto acordado" value={formatSoles(myOffer.amount)} />
           {request.status === 'completed' ? (
             <Text style={styles.text}>
@@ -294,6 +303,7 @@ export default function ProviderRequest() {
             <Avatar userId={request.driver_id} size={72} />
             <View style={styles.personText}>
               <Text style={styles.who}>Quién pide ayuda</Text>
+              <Text style={styles.rating}>{driverRating || 'Aún sin calificaciones'}</Text>
               <Text style={styles.text}>
                 Mira su foto y sus documentos antes de ofertar. Tú decides si lo atiendes.
               </Text>
@@ -327,6 +337,10 @@ export default function ProviderRequest() {
             />
           ) : null}
         </Card>
+      ) : null}
+
+      {mine && request.status !== 'cancelled' ? (
+        <SafetyCard requestId={request.id} who="chofer" active={!finished} />
       ) : null}
 
       {!myOffer && request.status === 'open' ? (
@@ -384,6 +398,7 @@ const styles = StyleSheet.create({
   person: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   personText: { flex: 1, gap: 4 },
   who: { fontSize: 17, fontWeight: '800', color: Colors.text },
+  rating: { fontSize: 14, fontWeight: '700', color: Colors.warning },
   status: { fontSize: 20, fontWeight: '700', color: Colors.text },
   text: { fontSize: 15, lineHeight: 21, color: Colors.text },
 });

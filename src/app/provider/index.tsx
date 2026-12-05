@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ratingSummary } from '@/components/rating';
-import { Brand, Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
+import { Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
+import { HomeHeader } from '@/components/home-header';
 import { useAuth } from '@/lib/auth';
 import {
   ACTIVE_STATUSES,
@@ -150,7 +151,7 @@ export default function ProviderHome() {
 
   return (
     <Screen>
-      <Brand />
+      <HomeHeader />
       <Title>{provider.business_name || 'Mi negocio'}</Title>
 
       {!hasPhoto ? (

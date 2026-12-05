@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Brand, Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
+import { Button, Card, ErrorText, LoadingScreen, Screen, Subtitle, Title } from '@/components/ui';
 import { Colors, Shadows, Spacing } from '@/constants/theme';
+import { HomeHeader } from '@/components/home-header';
 import { useAuth } from '@/lib/auth';
 import { ACTIVE_STATUSES, DRIVER_STATUS } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
@@ -41,7 +42,7 @@ export default function DriverHome() {
 
   return (
     <Screen>
-      <Brand />
+      <HomeHeader />
       <Title>Hola{firstName ? `, ${firstName}` : ''}</Title>
 
       {current ? (
